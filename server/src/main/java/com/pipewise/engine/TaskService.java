@@ -103,6 +103,8 @@ public class TaskService {
         taskMapper.completeCas(taskId, version, verdict, comment, data, null);
         support.audit(task.getInstanceId(), "task.completed", actor,
                 Json.obj().put("taskId", taskId).put("verdict", verdict));
+        support.emit(task.getInstanceId(), "task.completed",
+                Json.obj().put("taskId", taskId).put("verdict", verdict).put("assignee", task.getAssignee()));
 
         SignSession session = sessionMapper.selectForUpdate(task.getSignSessionId());
         if (session == null) {
@@ -154,6 +156,78 @@ public class TaskService {
 
         engine.resumeNode(task.getNodeInstanceId(), "ok", null, effective, actor);
         return taskMapper.selectById(taskId);
+    }
+
+    @Transactional
+    public Task transfer(Long taskId, String to, String actor, String comment) {
+        Task task = taskMapper.selectForUpdate(taskId);
+        if (task == null) throw ApiException.notFound("任务");
+        if (!"CREATED".equals(task.getStatus())) throw ApiException.conflict("TASK_ALREADY_HANDLED", "任务已处理");
+        if (to == null || to.isBlank()) throw ApiException.badRequest("缺少转交对象");
+
+        Task update = new Task();
+        update.setId(task.getId());
+        update.setStatus("TRANSFERRED");
+        update.setComment(comment);
+        update.setVersion(task.getVersion() + 1);
+        taskMapper.updateById(update);
+
+        Task next = new Task();
+        next.setInstanceId(task.getInstanceId());
+        next.setNodeInstanceId(task.getNodeInstanceId());
+        next.setNodeId(task.getNodeId());
+        next.setSignSessionId(task.getSignSessionId());
+        next.setTaskKind(task.getTaskKind());
+        next.setAssignee(to);
+        next.setTitle(task.getTitle());
+        next.setStatus("CREATED");
+        next.setVersion(0);
+        next.setCreatedAt(java.time.OffsetDateTime.now());
+        taskMapper.insert(next);
+
+        support.audit(task.getInstanceId(), "task.transferred", actor,
+                Json.obj().put("from", task.getAssignee()).put("to", to));
+        return next;
+    }
+
+    @Transactional
+    public Task addSign(Long taskId, String assignee, String actor) {
+        Task task = taskMapper.selectForUpdate(taskId);
+        if (task == null) throw ApiException.notFound("任务");
+        if (!"CREATED".equals(task.getStatus())) throw ApiException.conflict("TASK_ALREADY_HANDLED", "任务已处理");
+        if (assignee == null || assignee.isBlank()) throw ApiException.badRequest("缺少加签对象");
+
+        Task next = new Task();
+        next.setInstanceId(task.getInstanceId());
+        next.setNodeInstanceId(task.getNodeInstanceId());
+        next.setNodeId(task.getNodeId());
+        next.setSignSessionId(task.getSignSessionId());
+        next.setTaskKind(task.getTaskKind());
+        next.setAssignee(assignee);
+        next.setTitle(task.getTitle());
+        next.setStatus("CREATED");
+        next.setVersion(0);
+        next.setCreatedAt(java.time.OffsetDateTime.now());
+        taskMapper.insert(next);
+
+        if (task.getSignSessionId() != null) {
+            SignSession session = sessionMapper.selectForUpdate(task.getSignSessionId());
+            if (session != null) {
+                session.setExpected(session.getExpected() + 1);
+                sessionMapper.updateById(session);
+            }
+        }
+        support.audit(task.getInstanceId(), "task.added_sign", actor,
+                Json.obj().put("assignee", assignee));
+        return next;
+    }
+
+    @Transactional
+    public void returnToStart(Long taskId, String actor, String reason) {
+        Task task = taskMapper.selectForUpdate(taskId);
+        if (task == null) throw ApiException.notFound("任务");
+        if (!"CREATED".equals(task.getStatus())) throw ApiException.conflict("TASK_ALREADY_HANDLED", "任务已处理");
+        engine.returnToStart(task.getInstanceId(), actor, reason);
     }
 
     private void cancelOpen(Long sessionId) {

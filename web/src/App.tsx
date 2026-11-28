@@ -7,7 +7,9 @@ import TasksPage from './pages/TasksPage'
 import TaskDetailPage from './pages/TaskDetailPage'
 import AgentsPage from './pages/AgentsPage'
 import OpsPage from './pages/OpsPage'
-import { currentUser, setUser } from './api'
+import LoginPage from './pages/LoginPage'
+import KnowledgePage from './pages/KnowledgePage'
+import { clearToken, currentUser, displayName, setUser, token } from './api'
 import { useState } from 'react'
 
 const nav = [
@@ -15,12 +17,17 @@ const nav = [
   { to: '/instances', label: '流程实例' },
   { to: '/tasks', label: '我的待办' },
   { to: '/agents', label: 'Agent 管理' },
+  { to: '/kb', label: '知识库' },
   { to: '/ops', label: '运维' },
 ]
 
 export default function App() {
   const [user, setUserName] = useState(currentUser())
   const location = useLocation()
+
+  if (!token()) {
+    return <Routes><Route path="*" element={<LoginPage />} /></Routes>
+  }
 
   return (
     <div className="shell">
@@ -40,7 +47,7 @@ export default function App() {
           ))}
         </nav>
         <div className="side-foot">
-          <label>当前用户</label>
+          <label>当前用户 {displayName() ? `· ${displayName()}` : ''}</label>
           <input
             value={user}
             onChange={(e) => {
@@ -51,11 +58,12 @@ export default function App() {
           <button
             className="ghost small"
             onClick={() => {
-              window.location.hash = '#/tasks'
+              clearToken()
+              window.location.hash = '#/login'
               window.location.reload()
             }}
           >
-            刷新
+            退出登录
           </button>
         </div>
       </aside>
@@ -70,6 +78,8 @@ export default function App() {
           <Route path="/tasks/:id" element={<TaskDetailPage />} />
           <Route path="/agents" element={<AgentsPage />} />
           <Route path="/ops" element={<OpsPage />} />
+          <Route path="/kb" element={<KnowledgePage />} />
+          <Route path="/login" element={<LoginPage />} />
         </Routes>
         <footer className="foot">
           {location.pathname} · PipeWise v0.1 · 演示环境

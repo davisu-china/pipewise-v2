@@ -32,6 +32,14 @@ pipewise:
   worker:
     enabled: ${PW_WORKER_ENABLED:true}
     poll-interval-ms: 200
+  mq:
+    enabled: ${PW_MQ_ENABLED:false}
+    namesrv: ${PW_MQ_NAMESRV:127.0.0.1:9876}
+    topic: ${PW_MQ_TOPIC:pipewise_event}
+    producer-group: ${PW_MQ_GROUP:pw-outbox-relay}
+  webhook:
+    enabled: ${PW_WEBHOOK_ENABLED:true}
+    allow-private: ${PW_WEBHOOK_ALLOW_PRIVATE:false}
 
 logging:
   level:

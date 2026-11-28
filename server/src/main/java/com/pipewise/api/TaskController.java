@@ -21,6 +21,9 @@ public class TaskController {
 
     public record Complete(Integer version, String verdict, String comment, JsonNode formData) {}
     public record Review(String action, JsonNode output, String comment) {}
+    public record Transfer(String to, String comment) {}
+    public record AddSign(String assignee) {}
+    public record Return(String reason) {}
 
     @GetMapping
     public ApiResponse<List<Task>> list(@RequestParam(required = false) String assignee,
@@ -38,6 +41,25 @@ public class TaskController {
                                       @RequestHeader(value = "X-User", required = false) String user) {
         return ApiResponse.ok(service.complete(id, body.version() == null ? 0 : body.version(),
                 body.verdict(), body.comment(), body.formData(), user == null ? "admin" : user));
+    }
+
+    @PostMapping("/{id}/transfer")
+    public ApiResponse<Task> transfer(@PathVariable Long id, @RequestBody Transfer body,
+                                      @RequestHeader(value = "X-User", required = false) String user) {
+        return ApiResponse.ok(service.transfer(id, body.to(), user == null ? "admin" : user, body.comment()));
+    }
+
+    @PostMapping("/{id}/add-sign")
+    public ApiResponse<Task> addSign(@PathVariable Long id, @RequestBody AddSign body,
+                                     @RequestHeader(value = "X-User", required = false) String user) {
+        return ApiResponse.ok(service.addSign(id, body.assignee(), user == null ? "admin" : user));
+    }
+
+    @PostMapping("/{id}/return")
+    public ApiResponse<Void> returnToStart(@PathVariable Long id, @RequestBody(required = false) Return body,
+                                           @RequestHeader(value = "X-User", required = false) String user) {
+        service.returnToStart(id, user == null ? "admin" : user, body == null ? null : body.reason());
+        return ApiResponse.ok();
     }
 
     @PostMapping("/{id}/review")

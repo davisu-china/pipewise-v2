@@ -24,6 +24,7 @@ public class AgentController {
     public record Create(String key, String name, String type, String description, JsonNode spec) {}
     public record SaveDraft(JsonNode spec, Integer draftRev) {}
     public record Test(JsonNode input) {}
+    public record Publish(Boolean waive, String waiveReason) {}
 
     @GetMapping
     public ApiResponse<List<Agent>> list() {
@@ -55,8 +56,10 @@ public class AgentController {
 
     @PostMapping("/{key}/publish")
     public ApiResponse<AgentVersion> publish(@PathVariable String key,
+                                             @RequestBody(required = false) Publish body,
                                              @RequestHeader(value = "X-User", required = false) String user) {
-        return ApiResponse.ok(service.publish(key, user));
+        boolean waive = body != null && Boolean.TRUE.equals(body.waive());
+        return ApiResponse.ok(service.publish(key, user, waive, body == null ? null : body.waiveReason()));
     }
 
     @GetMapping("/{key}/versions")

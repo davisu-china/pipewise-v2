@@ -262,9 +262,9 @@ class EngineFlowTest {
                 Json.parse("""
                         {"systemPrompt":"评估合同风险","userTemplate":"金额 {{amount}}",
                          "modelPolicy":{"primary":"mock-large","temperature":0,"maxOutputTokens":500},
-                         "confidence":{"suggestedThreshold":0.7}}
+                         "confidence":{"suggestedThreshold":0.7},"gate":{"enabled":false}}
                         """));
-        agents.publish("risk", "test");
+        agents.publish("risk", "test", false, null);
     }
 
     private void publish(String key, String snapshot) {

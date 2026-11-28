@@ -1,0 +1,13 @@
+[Unit]
+Description=PipeWise v2 web (dedicated Caddy on :8088)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+ExecStart=/usr/bin/caddy run --config /opt/pipewise-v2/Caddyfile --adapter caddyfile
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

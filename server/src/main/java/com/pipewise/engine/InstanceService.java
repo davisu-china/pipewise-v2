@@ -82,6 +82,8 @@ public class InstanceService {
 
         FlowDefinition flow = support.snapshot(dv.getId());
         engine.start(instance, flow, Json.toMap(variables) == null ? Map.of() : convert(variables));
+        support.emit(instance.getId(), "instance.started",
+                Json.obj().put("definitionKey", definitionKey).put("businessKey", bk));
         return instance;
     }
 

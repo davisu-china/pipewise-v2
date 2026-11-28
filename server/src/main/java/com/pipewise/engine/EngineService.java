@@ -97,6 +97,11 @@ public class EngineService {
         if (instance == null) return;
         if (isTerminal(instance.getStatus())) return;
 
+        if ("TIMER_FIRE".equals(job.getJobType())) {
+            resumeNode(job.getRefId(), "ok", null, null, "timer");
+            return;
+        }
+
         Token token = tokenMapper.selectForUpdate(job.getRefId());
         if (token == null || !"ACTIVE".equals(token.getStatus())) return;
 
@@ -321,7 +326,8 @@ public class EngineService {
         Token token = tokenMapper.selectForUpdate(ni.getTokenId());
 
         Map<String, JsonNode> effectivePatch = patch;
-        if (effectivePatch == null && "ai_agent".equals(node.type()) && "ok".equals(outcome)) {
+        if (effectivePatch == null && ("ai_agent".equals(node.type()) || "service".equals(node.type()))
+                && "ok".equals(outcome)) {
             effectivePatch = outputPatch(node, output, support.env(instance, support.loadVariables(instance.getId())));
         }
         if (effectivePatch != null && !effectivePatch.isEmpty()) {
@@ -360,6 +366,17 @@ public class EngineService {
         instance.setEndedAt(OffsetDateTime.now());
         instanceMapper.updateById(instance);
         support.audit(instance.getId(), "instance.completed", "system", Json.obj().put("outcome", outcome));
+        support.emit(instance.getId(), "instance.completed", Json.obj().put("outcome", outcome));
+    }
+
+    /** 退回发起人：取消在途令牌与任务，轮次 +1，从 start 重新开始 */
+    @Transactional
+    public void returnToStart(String instanceId, String actor, String reason) {
+        Instance instance = instanceMapper.selectForUpdate(instanceId);
+        if (instance == null || isTerminal(instance.getStatus())) return;
+        support.audit(instanceId, "instance.returned", actor,
+                Json.obj().put("reason", reason == null ? "退回发起人" : reason));
+        restartFromStart(instance);
     }
 
     @Transactional
@@ -370,6 +387,8 @@ public class EngineService {
         instance.setEndedAt(OffsetDateTime.now());
         instanceMapper.updateById(instance);
         support.audit(instance.getId(), "instance.terminated", actor,
+                Json.obj().put("reason", reason).put("outcome", outcome));
+        support.emit(instance.getId(), "instance.terminated",
                 Json.obj().put("reason", reason).put("outcome", outcome));
     }
 
@@ -446,6 +465,33 @@ public class EngineService {
         createReviewTask(instance, ni, node, output, reason);
     }
 
+    /** 服务节点调用返回 */
+    @Transactional
+    public void completeService(Long nodeInstanceId, JsonNode output, String errorCode) {
+        NodeInstance ni = nodeInstanceMapper.selectForUpdate(nodeInstanceId);
+        if (ni == null || !"WAITING".equals(ni.getStatus()) || !"ACTIVITY".equals(ni.getWaitKind())) return;
+
+        Instance instance = instanceMapper.selectForUpdate(ni.getInstanceId());
+        if (instance == null || isTerminal(instance.getStatus())) return;
+        FlowDefinition flow = support.snapshot(instance.getVersionId());
+        NodeDef node = flow.node(ni.getNodeId());
+        if (node == null) return;
+
+        if (errorCode == null) {
+            ni.setOutputJson(output);
+            nodeInstanceMapper.updateById(ni);
+            resumeNode(nodeInstanceId, "ok", null, output, "service");
+            return;
+        }
+        boolean hasEdge = flow.edgesOn(node.id(), "failed").stream().anyMatch(e -> !e.defaultEdge());
+        if (hasEdge) {
+            resumeNode(nodeInstanceId, "failed", null, output, "service");
+            return;
+        }
+        support.incident(instance.getId(), ni.getId(), null, "SERVICE_FAILED",
+                Json.obj().put("nodeId", node.id()).put("error", errorCode));
+    }
+
     private void createReviewTask(Instance instance, NodeInstance ni, NodeDef node, JsonNode output, String reason) {
         List<String> assignees = new java.util.ArrayList<>();
         JsonNode reviewCfg = node.config() == null ? null : node.config().get("humanReview");
@@ -479,6 +525,8 @@ public class EngineService {
         nodeInstanceMapper.updateById(ni);
 
         support.audit(instance.getId(), "ai.need_human", "system",
+                Json.obj().put("nodeId", node.id()).put("reason", reason));
+        support.emit(instance.getId(), "ai.need_human",
                 Json.obj().put("nodeId", node.id()).put("reason", reason));
     }
 

@@ -29,6 +29,7 @@ public class EngineSupport {
     private final InstanceMapper instanceMapper;
     private final ExpressionEngine expressions;
     private final VariableStore variables;
+    private final EventOutboxMapper outboxMapper;
 
     public EngineSupport(DefinitionVersionMapper versionMapper,
                          NodeInstanceMapper nodeInstanceMapper,
@@ -37,7 +38,8 @@ public class EngineSupport {
                          IncidentMapper incidentMapper,
                          InstanceMapper instanceMapper,
                          ExpressionEngine expressions,
-                         VariableStore variables) {
+                         VariableStore variables,
+                         EventOutboxMapper outboxMapper) {
         this.versionMapper = versionMapper;
         this.nodeInstanceMapper = nodeInstanceMapper;
         this.jobMapper = jobMapper;
@@ -46,6 +48,21 @@ public class EngineSupport {
         this.instanceMapper = instanceMapper;
         this.expressions = expressions;
         this.variables = variables;
+        this.outboxMapper = outboxMapper;
+    }
+
+    /** 领域事件写入发件箱：与状态变更同一事务（32.1） */
+    public void emit(String instanceId, String eventType, JsonNode payload) {
+        EventOutbox event = new EventOutbox();
+        event.setEventId(java.util.UUID.randomUUID().toString());
+        event.setInstanceId(instanceId);
+        event.setEventType(eventType);
+        event.setPayload(payload == null ? Json.EMPTY_OBJECT : payload);
+        event.setStatus("PENDING");
+        event.setAttempts(0);
+        event.setNextRetryAt(OffsetDateTime.now());
+        event.setCreatedAt(OffsetDateTime.now());
+        outboxMapper.insert(event);
     }
 
     public FlowDefinition snapshot(Long versionId) {
@@ -124,6 +141,11 @@ public class EngineSupport {
     }
 
     public Long enqueue(String lane, String jobType, String instanceId, Long refId, JsonNode payload) {
+        return enqueueAt(lane, jobType, instanceId, refId, payload, OffsetDateTime.now());
+    }
+
+    public Long enqueueAt(String lane, String jobType, String instanceId, Long refId, JsonNode payload,
+                          OffsetDateTime availableAt) {
         Job job = new Job();
         job.setLane(lane);
         job.setJobType(jobType);
@@ -132,7 +154,7 @@ public class EngineSupport {
         job.setPayload(payload == null ? Json.EMPTY_OBJECT : payload);
         job.setStatus("PENDING");
         job.setPriority(100);
-        job.setAvailableAt(OffsetDateTime.now());
+        job.setAvailableAt(availableAt);
         job.setAttempts(0);
         job.setMaxAttempts(LANE_ACTIVITY.equals(lane) ? 2 : 8);
         job.setCreatedAt(OffsetDateTime.now());

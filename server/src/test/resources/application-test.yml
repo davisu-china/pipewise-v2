@@ -11,6 +11,9 @@ pipewise:
     enabled: false
   ai:
     provider: mock
+  webhook:
+    allow-private: true
+    enabled: false
 
 logging:
   level:

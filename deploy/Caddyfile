@@ -1,0 +1,23 @@
+# PipeWise 独立实例：只监听 8088，不影响系统 Caddy
+{
+	admin 127.0.0.1:2020
+}
+
+:8088 {
+	encode gzip
+
+	@api path /api/*
+	handle @api {
+		reverse_proxy 127.0.0.1:18081
+	}
+
+	handle {
+		root * /opt/pipewise-v2/web
+		try_files {path} /index.html
+		file_server
+	}
+
+	basic_auth {
+		pipewise $2a$14$N7hXI7Z4vhnh/THcpWd/5O6K61HCSvLBKU3NVXuKRqlUc7kJsNcUy
+	}
+}

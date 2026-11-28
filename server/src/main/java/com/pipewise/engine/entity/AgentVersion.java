@@ -16,6 +16,8 @@ public class AgentVersion {
     private JsonNode spec;
     private String contentHash;
     private String status;
+    private String gateStatus;
+    private String waiveReason;
     private String createdBy;
     private OffsetDateTime createdAt;
 }

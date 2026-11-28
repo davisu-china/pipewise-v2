@@ -31,18 +31,23 @@ public class ActivityWorker {
     private final AgentVersionMapper versionMapper;
     private final AgentRuntime runtime;
     private final EngineService engine;
+    private final com.pipewise.engine.WebhookService webhookService;
+    private final java.net.http.HttpClient http = java.net.http.HttpClient.newBuilder()
+            .connectTimeout(java.time.Duration.ofSeconds(5)).build();
     private final String workerId = "activity-" + UUID.randomUUID().toString().substring(0, 8);
 
     @Value("${pipewise.worker.enabled:true}")
     private boolean enabled;
 
     public ActivityWorker(JobMapper jobMapper, AgentRunMapper runMapper,
-                          AgentVersionMapper versionMapper, AgentRuntime runtime, EngineService engine) {
+                          AgentVersionMapper versionMapper, AgentRuntime runtime, EngineService engine,
+                          com.pipewise.engine.WebhookService webhookService) {
         this.jobMapper = jobMapper;
         this.runMapper = runMapper;
         this.versionMapper = versionMapper;
         this.runtime = runtime;
         this.engine = engine;
+        this.webhookService = webhookService;
     }
 
     @Scheduled(fixedDelayString = "${pipewise.worker.activity-poll-ms:100}")
@@ -62,7 +67,11 @@ public class ActivityWorker {
     /** 单步执行一个已领取的活动作业（供 Worker 与测试共用） */
     public void runJob(Job job) {
         try {
-            execute(job);
+            if ("RUN_HTTP".equals(job.getJobType())) {
+                executeHttp(job);
+            } else {
+                execute(job);
+            }
             jobMapper.markDone(job.getId());
         } catch (Exception e) {
             log.warn("activity job {} failed: {}", job.getId(), e.getMessage());
@@ -71,6 +80,40 @@ public class ActivityWorker {
             if (after != null && "DEAD".equals(after.getStatus())) {
                 failNode(after, "MODEL_UNAVAILABLE");
             }
+        }
+    }
+
+    /** 服务节点：HTTP 调用同样在事务外执行 */
+    private void executeHttp(Job job) {
+        var payload = job.getPayload();
+        long nodeInstanceId = payload.path("nodeInstanceId").asLong();
+        String url = payload.path("url").asText("");
+        try {
+            webhookService.assertSafeUrl(url);
+            java.net.http.HttpRequest.Builder builder = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url))
+                    .timeout(java.time.Duration.ofMillis(payload.path("timeoutMs").asLong(10000)))
+                    .header("Content-Type", "application/json");
+            var headers = payload.path("headers");
+            if (headers.isObject()) headers.fields().forEachRemaining(e -> builder.header(e.getKey(), e.getValue().asText()));
+
+            String method = payload.path("method").asText("GET");
+            if ("POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method)) {
+                builder.method(method, java.net.http.HttpRequest.BodyPublishers.ofString(payload.path("body").asText("{}")));
+            } else {
+                builder.GET();
+            }
+            var response = http.send(builder.build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+            com.fasterxml.jackson.databind.JsonNode body = Json.parseOrNull(response.body());
+            com.fasterxml.jackson.databind.node.ObjectNode output = Json.obj();
+            output.put("status", response.statusCode());
+            output.set("body", body == null ? Json.valueToTree(response.body()) : body);
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                engine.completeService(nodeInstanceId, output, null);
+            } else {
+                engine.completeService(nodeInstanceId, output, "HTTP_" + response.statusCode());
+            }
+        } catch (Exception e) {
+            engine.completeService(nodeInstanceId, null, "HTTP_FAILED: " + e.getMessage());
         }
     }
 

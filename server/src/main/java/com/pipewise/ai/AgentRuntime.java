@@ -2,6 +2,7 @@ package com.pipewise.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.pipewise.common.Json;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -15,9 +16,15 @@ import java.math.RoundingMode;
 public class AgentRuntime {
 
     private final ModelProvider provider;
+    private com.pipewise.knowledge.KnowledgeService knowledge;
 
     public AgentRuntime(ModelProvider provider) {
         this.provider = provider;
+    }
+
+    @Autowired(required = false)
+    void setKnowledge(com.pipewise.knowledge.KnowledgeService knowledge) {
+        this.knowledge = knowledge;
     }
 
     public record Result(JsonNode output, double confidence, String model,
@@ -35,6 +42,7 @@ public class AgentRuntime {
 
             String system = spec.path("systemPrompt").asText("");
             String user = buildUser(spec.path("userTemplate").asText(""), input);
+            user = withKnowledge(spec, input, user);
 
             ModelProvider.ModelResponse response = provider.complete(
                     new ModelProvider.ModelRequest(model, system, user, maxTokens, temperature, input));
@@ -57,6 +65,28 @@ public class AgentRuntime {
             return new Result(null, 0, null, 0, 0, BigDecimal.ZERO,
                     System.currentTimeMillis() - start, "MODEL_ERROR", e.getMessage());
         }
+    }
+
+    private String withKnowledge(JsonNode spec, JsonNode input, String user) {
+        JsonNode kb = spec.path("knowledge");
+        String kbKey = kb.path("kbKey").asText("");
+        if (knowledge == null || kbKey.isBlank()) return user;
+        String query = kb.path("query").asText("");
+        if (query.isBlank()) {
+            StringBuilder sb = new StringBuilder();
+            input.fields().forEachRemaining(e -> sb.append(e.getValue().asText("")).append(' '));
+            query = sb.toString();
+        }
+        var hits = knowledge.retrieve(kbKey, query, kb.path("topK").asInt(5));
+        if (hits.isEmpty()) return user;
+        StringBuilder block = new StringBuilder("\n\n<knowledge>\n");
+        int i = 1;
+        for (var hit : hits) {
+            block.append("[K").append(i++).append(" | ").append(hit.title()).append("] ")
+                    .append(hit.text()).append("\n");
+        }
+        block.append("</knowledge>");
+        return user + block;
     }
 
     String buildUser(String template, JsonNode input) {

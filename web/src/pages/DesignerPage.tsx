@@ -5,6 +5,7 @@ import {
   type Node, type Edge, type NodeChange, type EdgeChange, type Connection, type NodeMouseHandler, type EdgeMouseHandler,
 } from '@xyflow/react'
 import { api } from '../api'
+import FormDesigner, { type FormSchema } from '../components/FormDesigner'
 
 const NODE_TYPES = [
   { type: 'start', label: '开始' },
@@ -14,6 +15,8 @@ const NODE_TYPES = [
   { type: 'exclusive_gateway', label: '排他网关' },
   { type: 'parallel_gateway', label: '并行网关' },
   { type: 'assign', label: '赋值' },
+  { type: 'wait', label: '等待' },
+  { type: 'service', label: '服务调用' },
   { type: 'end', label: '结束' },
 ]
 
@@ -45,6 +48,7 @@ export default function DesignerPage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [versions, setVersions] = useState<any[]>([])
   const [variables, setVariables] = useState('[]')
+  const [formOpen, setFormOpen] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -115,6 +119,21 @@ export default function DesignerPage() {
     } catch (e: any) { setMsg({ ok: false, text: e.message }) }
   }
 
+  const generate = async () => {
+    const description = prompt('用一句话描述流程，例如：员工请假，三天以内主管批，超过三天加部门负责人')
+    if (!description) return
+    try {
+      const r = await api.copilot.generate(description)
+      const rf = schemaToRf(r.schema)
+      setNodes(rf.nodes)
+      setEdges(rf.edges)
+      setVariables(JSON.stringify(r.schema.variables || [], null, 2))
+      setMsg({ ok: r.valid, text: r.valid
+        ? `已生成草稿（${r.source === 'template' ? '模板' : '模型'}），检查后保存`
+        : `已生成草稿，但仍有问题：${r.errors.join('；')}` })
+    } catch (e: any) { setMsg({ ok: false, text: e.message }) }
+  }
+
   const addNode = (type: string) => {
     const id = `${type}_${Date.now().toString(36).slice(-4)}`
     const config = type === 'ai_agent' ? { agentKey: 'risk', confidenceThreshold: 0.7, inputMapping: { amount: 'ctx.amount' }, outputMapping: { risk: 'output.riskLevel' } } : {}
@@ -179,6 +198,7 @@ export default function DesignerPage() {
 
       <div className="palette">
         {NODE_TYPES.map((t) => <button key={t.type} className="small" onClick={() => addNode(t.type)}>+ {t.label}</button>)}
+        <button className="small primary" onClick={generate}>✨ AI 生成流程</button>
       </div>
 
       <div className="designer">
@@ -214,6 +234,9 @@ export default function DesignerPage() {
                 <textarea style={{ minHeight: 200 }} value={configText} onChange={(e) => setConfigText(e.target.value)} />
               </div>
               <button className="primary small" onClick={applyNodeConfig}>应用配置</button>
+              {(selected.data as any).type === 'approval' || (selected.data as any).type === 'form' ? (
+                <button className="small" style={{ marginLeft: 6 }} onClick={() => setFormOpen(true)}>可视化编辑表单</button>
+              ) : null}
             </>
           )}
           {selected && sel?.kind === 'edge' && (
@@ -247,6 +270,20 @@ export default function DesignerPage() {
           {versions.length === 0 && <div className="muted">还没有发布版本</div>}
         </div>
       </div>
+
+      {formOpen && selected && sel?.kind === 'node' && (
+        <FormDesigner
+          value={((selected.data as any).config?.form || { fields: [] }) as FormSchema}
+          onChange={(form) => {
+            setNodes((ns) => ns.map((n) => n.id === sel.id
+              ? { ...n, data: { ...n.data, config: { ...((n.data as any).config || {}), form } } }
+              : n))
+            setConfigText(JSON.stringify({ ...((selected.data as any).config || {}), form }, null, 2))
+            setMsg({ ok: true, text: '表单定义已更新（记得保存草稿）' })
+          }}
+          onClose={() => setFormOpen(false)}
+        />
+      )}
     </>
   )
 }

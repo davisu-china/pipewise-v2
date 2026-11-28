@@ -4,12 +4,25 @@ import json
 import urllib.request
 
 BASE = "http://127.0.0.1:18081/api/v2"
+TOKEN = ""
+
+
+def login():
+    global TOKEN
+    req = urllib.request.Request(BASE + "/auth/login",
+                                 data=json.dumps({"username": "admin", "password": "admin123"}).encode(),
+                                 method="POST", headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req) as resp:
+        TOKEN = json.loads(resp.read())["data"]["token"]
+    print("登录成功")
 
 
 def call(method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(BASE + path, data=data, method=method,
-                                 headers={"Content-Type": "application/json", "X-User": "admin"})
+    headers = {"Content-Type": "application/json"}
+    if TOKEN:
+        headers["Authorization"] = "Bearer " + TOKEN
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req) as resp:
             payload = json.loads(resp.read())
@@ -21,16 +34,36 @@ def call(method, path, body=None):
         return None
 
 
+login()
+
+# 知识库：合同付款与违约条款
+kb = call("POST", "/kb", {"key": "contract_policy", "name": "合同管理办法"})
+if kb:
+    call("POST", "/kb/contract_policy/documents", {
+        "title": "合同管理办法（2026 版）",
+        "content": "第五条 付款条款。单笔合同金额超过 50 万元的，付款周期不得超过 90 日；确需延长的，应经法务与财务负责人会签。\n\n"
+                   "第六条 违约责任。违约金比例一般不超过合同总额的 20%，超过的应提交法务复核。\n\n"
+                   "第七条 争议解决。争议管辖地应优先约定为企业所在地法院。"
+    })
+
 agent_spec = {
     "systemPrompt": "你是一名企业法务助理，只依据给定材料判断合同风险，不决定是否签署。",
     "userTemplate": "请评估以下合同的风险。金额：{{amount}}",
     "modelPolicy": {"primary": "mock-large", "temperature": 0, "maxOutputTokens": 800},
     "confidence": {"strategy": "self_report", "suggestedThreshold": 0.7},
     "pricing": {"inputPerMillion": 8, "outputPerMillion": 24},
+    "knowledge": {"kbKey": "contract_policy", "topK": 2},
 }
 
 call("POST", "/agents", {"key": "risk", "name": "合同风险评估", "type": "assess",
                          "description": "AI 时代的流程引擎演示用 Agent", "spec": agent_spec})
+# 先跑评测再过门禁发布
+dataset = call("POST", "/agents/risk/datasets", {"name": "合同风险 · 冒烟样本"})
+for amount, level in ((100, "low"), (600000, "high"), (5000, "low")):
+    call("POST", f"/datasets/{dataset['id']}/cases",
+         {"input": {"amount": amount}, "expected": {"riskLevel": level}})
+run = call("POST", "/agents/risk/eval-runs", {"datasetId": dataset["id"]})
+print("eval gate:", run["gateResult"])
 call("POST", "/agents/risk/publish", {})
 
 contract = {

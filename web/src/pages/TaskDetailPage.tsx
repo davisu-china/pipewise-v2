@@ -116,6 +116,19 @@ export default function TaskDetailPage() {
                         '已否决')}>否决</button>
                     </>
                   )}
+                  <button className="ghost small" onClick={() => {
+                    const to = prompt('转交给谁（用户或角色，如 role:legal）')
+                    if (to) act(() => api.tasks.transfer(task.id, to, comment), '已转交')
+                  }}>转交</button>
+                  <button className="ghost small" onClick={() => {
+                    const who = prompt('加签给谁')
+                    if (who) act(() => api.tasks.addSign(task.id, who), '已加签')
+                  }}>加签</button>
+                  <button className="ghost small" onClick={() => {
+                    if (confirm('退回发起人？实例轮次会 +1，当前在途任务会被取消。')) {
+                      act(() => api.tasks.returnToStart(task.id, '审批退回'), '已退回发起人')
+                    }
+                  }}>退回发起人</button>
                 </div>
               )}
             </div>

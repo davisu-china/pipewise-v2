@@ -24,13 +24,15 @@ public class AgentService {
     private final AgentVersionMapper versionMapper;
     private final AgentRunMapper runMapper;
     private final AgentRuntime runtime;
+    private final EvalService evalService;
 
     public AgentService(AgentMapper agentMapper, AgentVersionMapper versionMapper,
-                        AgentRunMapper runMapper, AgentRuntime runtime) {
+                        AgentRunMapper runMapper, AgentRuntime runtime, EvalService evalService) {
         this.agentMapper = agentMapper;
         this.versionMapper = versionMapper;
         this.runMapper = runMapper;
         this.runtime = runtime;
+        this.evalService = evalService;
     }
 
     public List<Agent> list() {
@@ -80,8 +82,30 @@ public class AgentService {
     }
 
     @Transactional
-    public AgentVersion publish(String key, String by) {
+    public AgentVersion publish(String key, String by, boolean waive, String waiveReason) {
         Agent agent = get(key);
+
+        String gateStatus = "UNEVALUATED";
+        boolean gateEnabled = agent.getDraftSpec().path("gate").path("enabled").asBoolean(true);
+        if (gateEnabled) {
+            com.pipewise.engine.entity.EvalRun run = evalService.latestForDraft(key);
+            if (run == null) {
+                throw ApiException.invalid("GATE_NOT_EVALUATED",
+                        "当前草稿还没有评测结果，先跑一次评测再发布（或由管理员豁免）", null);
+            }
+            boolean passed = run.getGateResult() != null && run.getGateResult().path("passed").asBoolean();
+            if (passed) {
+                gateStatus = "PASSED";
+            } else if (waive) {
+                if (waiveReason == null || waiveReason.isBlank()) {
+                    throw ApiException.badRequest("豁免必须填写原因");
+                }
+                gateStatus = "WAIVED";
+            } else {
+                throw ApiException.invalid("GATE_NOT_PASSED", "评测未通过门禁，不能发布",
+                        run.getGateResult());
+            }
+        }
         int last = versionMapper.selectList(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<AgentVersion>()
                         .eq("agent_id", agent.getId()).orderByDesc("version"))
                 .stream().mapToInt(AgentVersion::getVersion).max().orElse(0);
@@ -92,6 +116,8 @@ public class AgentService {
         version.setSpec(agent.getDraftSpec());
         version.setContentHash(DefinitionService.sha256(Json.write(agent.getDraftSpec())));
         version.setStatus("PUBLISHED");
+        version.setGateStatus(gateStatus);
+        version.setWaiveReason(waive ? waiveReason : null);
         version.setCreatedBy(by == null ? "system" : by);
         versionMapper.insert(version);
         return version;

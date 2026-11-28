@@ -115,7 +115,7 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
 
 <div class="callout">
   <div class="t">怎么读这份文档</div>
-  只想知道「做什么、为什么」：读 01–05、20 和 41。产品细节：06–19。研发落地：Part B（22 起），其中 <a href="#s24">24 异步活动模型</a>、<a href="#s28">28 AI 运行时</a>、<a href="#s33">33 数据模型</a> 是必须先评审的三章。文中优先级标记：<span class="tag mvp">MVP</span> 首个可用版本必须有；<span class="tag p1">P1</span> 紧随其后；<span class="tag p2">P2</span> 明确后置；<span class="tag no">不做</span> 明确排除。
+  只想知道「做什么、为什么」：读 01–05、20 和 41。产品细节：06–19。研发落地：Part B（22 起），其中 <a href="#s15">15 表单引擎</a>、<a href="#s24">24 异步活动模型</a>、<a href="#s28">28 AI 运行时</a>、<a href="#s33">33 数据模型</a> 是必须先评审的四章。文中优先级标记：<span class="tag mvp">MVP</span> 首个可用版本必须有；<span class="tag p1">P1</span> 紧随其后；<span class="tag p2">P2</span> 明确后置；<span class="tag no">不做</span> 明确排除。
 </div>
 
 <div class="partbar">PART A · 产品需求文档（PRD）</div>
@@ -187,7 +187,8 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
   <li><span class="tag no">不做</span> 模型训练、微调、蒸馏。</li>
   <li><span class="tag no">不做</span> RPA、浏览器自动化、让模型执行任意代码。</li>
   <li><span class="tag no">不做</span> AI 对高风险事项的无人值守自动决策。高风险节点必须有人工确认。</li>
-  <li><span class="tag p2">后置</span> 重型表单引擎（子表单、联动、移动端设计器）、BI 报表、多租户计费、应用市场。</li>
+  <li><span class="tag p2">后置</span> BI 报表、多租户计费、应用市场、表单的套打与分页打印、子表单嵌套。</li>
+  <li><span class="tag no">不做</span> 通用的独立低代码搭页平台。表单只服务于流程节点（见 15 章）。</li>
 </ul>
 
 <h3>2.5 设计原则</h3>
@@ -286,6 +287,9 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
 <h4>S6 故障与恢复 <span class="tag mvp">MVP</span></h4>
 <p>模型供应商故障期间，AI 节点重试耗尽后按回退边转人工；Worker 进程被杀后重启，实例不重复流转；表达式求值出错的实例出现在 incident 列表，运维改变量后重试成功。</p>
 
+<h4>S7 表单权限：一张单子，五个节点，五种视角 <span class="tag mvp">MVP</span></h4>
+<p>一张费用报销单在流程中被五个节点使用：发起人填写明细与金额（可编辑）；主管审批（字段只读，只能看）；财务复核（可编辑「发票号」与「税前扣除」，且必填）；总监审批（隐藏「银行账号」等敏感字段，前端根本拿不到）；HR 备案（只读全部）。明细超过 200 行被拒绝；审批人构造越权字段提交，服务端丢弃并写审计。</p>
+
 <h2 id="s05"><span class="num">05</span>功能范围与优先级</h2>
 <div class="tw"><table>
 <tr><th>编号</th><th>模块</th><th>能力要点</th><th>优先级</th><th>章节</th></tr>
@@ -305,20 +309,24 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
 <tr><td>F-14</td><td class="nw">流程 Copilot</td><td>自然语言生成流程草稿、校验与自动修复</td><td><span class="tag mvp">MVP</span></td><td>14</td></tr>
 <tr><td>F-15</td><td class="nw">运维干预</td><td>事故列表、重试、跳过、走回退、改变量、终止；全部留审计</td><td><span class="tag mvp">MVP</span></td><td>15</td></tr>
 <tr><td>F-16</td><td class="nw">附件</td><td>上传、预签名下载、文本提取（PDF/DOCX/TXT/MD）供 AI 节点读取</td><td><span class="tag mvp">MVP</span></td><td>15</td></tr>
-<tr><td>F-17</td><td class="nw">轻量表单</td><td>发起表单与任务表单：基础字段、必填校验、节点级只读/可编辑</td><td><span class="tag mvp">MVP</span></td><td>15</td></tr>
-<tr><td>F-18</td><td class="nw">定时与超时</td><td>任务超时提醒/自动转交、活动超时、定时等待节点</td><td><span class="tag p1">P1</span></td><td>15</td></tr>
-<tr><td>F-19</td><td class="nw">服务节点</td><td>调用外部 HTTP 接口（同一套异步活动模型）</td><td><span class="tag p1">P1</span></td><td>06</td></tr>
-<tr><td>F-20a</td><td class="nw">事件总线</td><td>领域事件经发件箱中继到 RocketMQ，外部系统可订阅</td><td><span class="tag mvp">MVP</span></td><td>16、32</td></tr>
-<tr><td>F-20</td><td class="nw">开放 API 与 Webhook</td><td>创建/查询实例、完成任务、幂等键、事件订阅与签名、重试</td><td><span class="tag p1">P1</span></td><td>16</td></tr>
-<tr><td>F-21</td><td class="nw">知识检索</td><td>最小内置知识库（上传、切分、向量检索、引用）+ 外部检索适配器</td><td><span class="tag p1">P1</span></td><td>13</td></tr>
-<tr><td>F-22</td><td class="nw">LLM 评测器</td><td>按评分细则由模型打分；人工标注校准</td><td><span class="tag p1">P1</span></td><td>12</td></tr>
-<tr><td>F-23</td><td class="nw">Agent 工具调用</td><td>HTTP 只读工具、流程只读查询、计算器</td><td><span class="tag p1">P1</span></td><td>11</td></tr>
-<tr><td>F-24</td><td class="nw">线上反馈回流</td><td>人工推翻/修改的样本一键进入评测集候选</td><td><span class="tag p1">P1</span></td><td>12</td></tr>
-<tr><td>F-25</td><td class="nw">通知</td><td>站内待办角标（MVP 内含）；飞书/邮件通知</td><td><span class="tag p1">P1</span></td><td>15</td></tr>
-<tr><td>F-26</td><td class="nw">包容网关、子流程、脚本节点</td><td>OR 网关；调用子流程；Python 脚本沙箱</td><td><span class="tag p2">P2</span></td><td>—</td></tr>
-<tr><td>F-27</td><td class="nw">完整表单引擎</td><td>子表单、联动、计算字段、字段权限矩阵、移动端</td><td><span class="tag p2">P2</span></td><td>—</td></tr>
-<tr><td>F-28</td><td class="nw">多租户与组织架构同步</td><td>租户隔离、部门/角色/上级解析器、外部组织同步</td><td><span class="tag p2">P2</span></td><td>—</td></tr>
-<tr><td>F-29</td><td class="nw">长跑实例版本迁移</td><td>把在跑实例迁到新流程版本</td><td><span class="tag p2">P2</span></td><td>—</td></tr>
+<tr><td>F-17</td><td class="nw">表单设计器</td><td>字段面板、分组与分栏画布、属性、联动规则编辑、节点权限预览、模板、JSON 导入导出</td><td><span class="tag mvp">MVP</span></td><td>15</td></tr>
+<tr><td>F-18</td><td class="nw">表单渲染与多端</td><td>字段注册表、响应式渲染、移动端布局配置、卡片式子表单</td><td><span class="tag mvp">MVP</span></td><td>15</td></tr>
+<tr><td>F-19</td><td class="nw">子表单与计算</td><td>明细行增删复制与粘贴导入、行校验、汇总、计算字段（服务端复算）</td><td><span class="tag mvp">MVP</span></td><td>15</td></tr>
+<tr><td>F-20</td><td class="nw">联动与校验</td><td>显示/编辑/必填/赋值/选项过滤规则；字段、表单、业务三层校验</td><td><span class="tag mvp">MVP</span></td><td>15</td></tr>
+<tr><td>F-21</td><td class="nw">字段权限矩阵</td><td>节点 × 字段的隐藏/只读/可编辑/必填；服务端强制与越权审计</td><td><span class="tag mvp">MVP</span></td><td>15</td></tr>
+<tr><td>F-22</td><td class="nw">事件总线</td><td>领域事件经发件箱中继到 RocketMQ，外部系统可订阅</td><td><span class="tag mvp">MVP</span></td><td>16、32</td></tr>
+<tr><td>F-23</td><td class="nw">定时与超时</td><td>任务超时提醒/自动转交、活动超时、定时等待节点</td><td><span class="tag p1">P1</span></td><td>15</td></tr>
+<tr><td>F-24</td><td class="nw">服务节点</td><td>调用外部 HTTP 接口（同一套异步活动模型）</td><td><span class="tag p1">P1</span></td><td>06</td></tr>
+<tr><td>F-25</td><td class="nw">开放 API 与 Webhook</td><td>创建/查询实例、完成任务、幂等键、事件订阅与签名、重试</td><td><span class="tag p1">P1</span></td><td>16</td></tr>
+<tr><td>F-26</td><td class="nw">知识检索</td><td>最小内置知识库（上传、切分、向量检索、引用）+ 外部检索适配器</td><td><span class="tag p1">P1</span></td><td>13</td></tr>
+<tr><td>F-27</td><td class="nw">LLM 评测器</td><td>按评分细则由模型打分；人工标注校准</td><td><span class="tag p1">P1</span></td><td>12</td></tr>
+<tr><td>F-28</td><td class="nw">Agent 工具调用</td><td>HTTP 只读工具、流程只读查询、计算器</td><td><span class="tag p1">P1</span></td><td>11</td></tr>
+<tr><td>F-29</td><td class="nw">线上反馈回流</td><td>人工推翻/修改的样本一键进入评测集候选</td><td><span class="tag p1">P1</span></td><td>12</td></tr>
+<tr><td>F-30</td><td class="nw">通知</td><td>站内待办角标（MVP 内含）；飞书/邮件通知</td><td><span class="tag p1">P1</span></td><td>15</td></tr>
+<tr><td>F-31</td><td class="nw">包容网关、子流程、脚本节点</td><td>OR 网关；调用子流程；Python 脚本沙箱</td><td><span class="tag p2">P2</span></td><td>—</td></tr>
+<tr><td>F-32</td><td class="nw">多租户与组织架构同步</td><td>租户隔离、部门/角色/上级解析器、外部组织同步</td><td><span class="tag p2">P2</span></td><td>—</td></tr>
+<tr><td>F-33</td><td class="nw">长跑实例版本迁移</td><td>把在跑实例迁到新流程版本</td><td><span class="tag p2">P2</span></td><td>—</td></tr>
+<tr><td>F-34</td><td class="nw">表单高级能力</td><td>套打与分页打印、子表单嵌套、外部表单嵌入</td><td><span class="tag p2">P2</span></td><td>—</td></tr>
 </table></div>
 
 <h2 id="s06"><span class="num">06</span>流程建模与设计器</h2>
@@ -337,7 +345,7 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
 <tr><td class="nw">服务</td><td><code>service</code></td><td>调用外部 HTTP 接口，响应映射到上下文</td><td><code>ok</code> / <code>failed</code></td><td><span class="tag p1">P1</span></td></tr>
 <tr><td class="nw">等待</td><td><code>wait</code></td><td>等待固定时长或到某个时间点</td><td><code>ok</code></td><td><span class="tag p1">P1</span></td></tr>
 <tr><td class="nw">抄送</td><td><code>cc</code></td><td>发通知，不阻塞</td><td><code>ok</code></td><td><span class="tag p1">P1</span></td></tr>
-<tr><td class="nw">包容网关 / 子流程 / 脚本</td><td>—</td><td>见 F-26</td><td>—</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td class="nw">包容网关 / 子流程 / 脚本</td><td>—</td><td>见 F-31</td><td>—</td><td><span class="tag p2">P2</span></td></tr>
 </table></div>
 <p>说明：AI PRD v0.9 中的「分类节点」「抽取节点」「知识检索节点」在 v2 中不是独立节点类型。它们是 <code>ai_agent</code> 节点引用了不同类型的 Agent，设计器以<b>模板</b>的形式提供（拖入时预填 Agent 类型与默认配置）。这样内核只需要实现一种 AI 执行器。</p>
 
@@ -887,15 +895,120 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
 
 <h2 id="s15"><span class="num">15</span>表单、附件、通知、超时与运维干预</h2>
 
-<h3>15.1 轻量表单 <span class="tag mvp">MVP</span></h3>
-<p>v2 的 MVP 不做独立的表单设计器。表单由<b>流程变量声明</b>直接生成：</p>
+<h3>15.1 表单引擎 <span class="tag mvp">MVP</span></h3>
+<p>表单是流程里「人填写、人查看」数据的载体。它不是独立的低代码搭页工具：每个表单绑定流程变量，与实例上下文双向同步；同一张表单在不同节点、对不同人呈现不同的字段权限。子表单、联动、计算、字段权限矩阵与移动端布局都在 MVP 范围内（决策 A12）。</p>
+
+<h4>15.1.1 表单定义与版本</h4>
 <ul>
-  <li>发起表单：流程声明中标记为「发起时填写」的变量，按类型渲染为输入控件（文本、数字、日期、下拉、文件上传、人员选择）。</li>
-  <li>任务表单：人工节点的 <code>fields</code> 配置列出该节点可见的变量，每个变量标记 <code>readonly</code> / <code>editable</code> / <code>required</code>。</li>
-  <li>服务端按节点配置过滤提交内容：不在可编辑清单内的字段一律丢弃并记审计。</li>
-  <li>表单提交与任务完成在同一事务内。</li>
+  <li>一张表单由五部分组成：字段、布局、规则（联动与校验）、节点权限矩阵、移动端布局。</li>
+  <li>表单有草稿与不可变版本（<code>wf_form</code> / <code>wf_form_version</code>），保存草稿用乐观锁；发布生成新版本，旧版本保留。</li>
+  <li>流程版本发布时<b>钉住</b>各人工节点引用的表单版本。改表单必须发布新版本并重新发布流程；在跑实例始终按钉住的版本渲染与校验。</li>
+  <li>一张表单可被多个流程与节点复用。同一节点对不同角色使用不同表单属特殊情况，优先用权限矩阵表达。</li>
+  <li>表单字段与流程变量一一对应：字段 key 即变量名，类型与变量声明必须在发布时一致。设计器可以从变量一键生成字段，也能从字段反推变量声明。</li>
 </ul>
-<p>完整表单引擎（子表单、联动、计算字段、布局设计器、移动端）为 P2，届时作为可替换的渲染层接入，不影响内核。</p>
+
+<h4>15.1.2 字段类型</h4>
+<div class="tw"><table>
+<tr><th>类型</th><th>KEY</th><th>要点</th><th>移动端</th></tr>
+<tr><td class="nw">单行文本</td><td><code>text</code></td><td>长度、正则、占位提示</td><td>单行输入</td></tr>
+<tr><td class="nw">多行文本</td><td><code>textarea</code></td><td>纯文本（不做富文本），行数与字数上限</td><td>多行输入，自适应高度</td></tr>
+<tr><td class="nw">数值</td><td><code>number</code></td><td>精度、单位、范围</td><td>数字键盘</td></tr>
+<tr><td class="nw">金额</td><td><code>money</code></td><td>两位小数、币种、千分位；内部按十进制定点存储</td><td>数字键盘，可选显示大写</td></tr>
+<tr><td class="nw">日期 / 时间</td><td><code>date</code> / <code>datetime</code></td><td>可填范围限制</td><td>原生日期选择器</td></tr>
+<tr><td class="nw">日期区间</td><td><code>daterange</code></td><td>起止成对，自动校验先后</td><td>两个日期选择器</td></tr>
+<tr><td class="nw">单选 / 多选</td><td><code>select</code> / <code>multiselect</code></td><td>静态选项或远程数据源；支持级联过滤</td><td>底部弹层</td></tr>
+<tr><td class="nw">开关</td><td><code>switch</code></td><td>布尔</td><td>开关</td></tr>
+<tr><td class="nw">人员 / 部门</td><td><code>user</code> / <code>dept</code></td><td>单选或多选；按角色过滤</td><td>通讯录选择</td></tr>
+<tr><td class="nw">附件</td><td><code>attachment</code></td><td>多文件、类型与大小限制；文件内容不进入变量，只存引用</td><td>拍照上传</td></tr>
+<tr><td class="nw">子表单</td><td><code>subform</code></td><td>明细表，见 15.1.3</td><td>卡片列表</td></tr>
+<tr><td class="nw">计算字段</td><td><code>computed</code></td><td>只读，服务端复算，见 15.1.4</td><td>只读展示</td></tr>
+<tr><td class="nw">说明 / 分组</td><td><code>static</code></td><td>说明文字、分组标题、分隔线，不存值</td><td>同</td></tr>
+</table></div>
+
+<h4>15.1.3 子表单（明细表）</h4>
+<ul>
+  <li>子表单是一组可增删的明细行，每行由若干列组成；列类型为基础字段。</li>
+  <li>行数上限默认 200，可按表单配置；超出拒绝提交并给出明确提示，而不是静默截断。</li>
+  <li>行操作：新增、删除、复制行、上移下移、从表格批量粘贴、CSV 导入。</li>
+  <li>每行有稳定的行标识，用于差异对比、联动与审计。行可以被标记为删除而不物理删除，退回重填时仍能看到历史行。</li>
+  <li>汇总：对某列求和、计数、最大最小、去重计数；汇总结果可被计算字段引用（如「合计金额」）。</li>
+  <li>行校验：逐行逐列执行字段校验，错误定位到「第 3 行 · 单价」，不支持只给一句笼统提示。</li>
+  <li>不支持子表单嵌套子表单（发布时阻断）。需要多层明细时拆分节点或改用子流程。</li>
+</ul>
+
+<h4>15.1.4 联动与计算</h4>
+<p>联动用「条件 → 动作」的规则表达，规则绑定在字段上：</p>
+<div class="tw"><table>
+<tr><th>规则</th><th>作用</th><th>示例</th></tr>
+<tr><td class="nw">显示规则</td><td>显示 / 隐藏</td><td><code>金额 &gt; 10000</code> 时显示「发票号」</td></tr>
+<tr><td class="nw">编辑规则</td><td>只读 / 可编辑</td><td>审批节点中「金额」只读</td></tr>
+<tr><td class="nw">必填规则</td><td>必填 / 非必填</td><td><code>类型 == 差旅</code> 时「出差地点」必填</td></tr>
+<tr><td class="nw">赋值规则</td><td>写入值（表达式或查表）</td><td>选择部门后带出默认审批人</td></tr>
+<tr><td class="nw">选项过滤</td><td>级联下拉</td><td>城市随省份过滤</td></tr>
+<tr><td class="nw">行过滤</td><td>子表单行按条件隐藏或禁用</td><td>已核销的行不再可编辑</td></tr>
+</table></div>
+<ul>
+  <li>条件支持字段比较、空值判断、集合成员与表达式，复用 26.4 的表达式引擎，上下文为表单当前值。</li>
+  <li>多条规则命中同一字段时的优先级：隐藏 &gt; 显示；只读 &gt; 可编辑；隐藏字段不参与校验、不提交、不下发。</li>
+  <li>字段被隐藏时其值不进入提交；重新显示时恢复最近一次显式输入的值（草稿中保留）。</li>
+  <li>求值时机：前端即时求值用于即时反馈；提交时服务端用同一份规则重新求值，以服务端结果为准。</li>
+</ul>
+<p>计算字段：</p>
+<ul>
+  <li>表达式可引用其他字段与子表单汇总，如 <code>round(SUM(items.amount) * 0.06, 2)</code>。</li>
+  <li>前端显示的是预览值；提交时服务端复算并覆盖，前端提交的计算值一律忽略。</li>
+  <li>发布时静态检测循环引用；运行期有求值深度与耗时上限。</li>
+</ul>
+
+<h4>15.1.5 字段权限矩阵</h4>
+<ul>
+  <li>维度：节点 × 字段 → 隐藏（HIDDEN）/ 只读（READONLY）/ 可编辑（EDIT）/ 必填（EDIT_REQUIRED）。默认值按表单统一配置，节点可覆盖。</li>
+  <li>矩阵编辑器：表格视图、按行或按列批量填充、从其他节点复制、按角色预览。</li>
+  <li>服务端强制：按节点解析出可编辑字段集合，提交时丢弃越权字段并写审计（字段、提交值摘要、处理人）；只读字段以服务端当前值为准。</li>
+  <li><b>隐藏字段不下发</b>：在被隐藏的节点上，该字段不进入接口响应体，而不是前端用 CSS 藏起来。敏感字段（薪酬、身份证号、银行账号）依赖这一点。</li>
+</ul>
+
+<h4>15.1.6 三层校验</h4>
+<ol>
+  <li><b>字段级</b>：类型、长度、范围、格式、枚举。</li>
+  <li><b>表单级</b>：必填（含联动产生的必填）、跨字段约束（如结束日期晚于开始日期）、子表单行数与行校验、附件大小与类型。</li>
+  <li><b>业务级</b>：节点配置的表达式规则，以及可选的外部校验接口（异步，如「合同编号是否重复」），失败原因定位到对应字段。</li>
+</ol>
+<p>前端执行前两层用于即时提示；三层都在服务端执行，服务端结果是唯一权威。校验规则在发布时静态检查：引用的字段存在、表达式可解析、无循环引用。</p>
+
+<h4>15.1.7 提交、草稿与冲突</h4>
+<ul>
+  <li>提交即生成一个变量补丁（26.3），与任务完成在同一事务内生效。</li>
+  <li>每次提交保存整表快照，可在时间线上对比任意两次提交的差异。</li>
+  <li>草稿按（实例、节点、用户）保存并自动保存（默认 30 秒）；草稿不改变流程状态；提交后清除。</li>
+  <li>提交携带基线版本号；数据已被他人修改时返回 409，提示刷新后再提交，避免覆盖他人填写的内容。</li>
+  <li>退回后重新填写时，表单回填上一次提交的值，字段权限按当前节点重新解析。</li>
+</ul>
+
+<h4>15.1.8 多端</h4>
+<ul>
+  <li>响应式渲染：桌面端字段可两栏布局，移动端固定单列；子表单桌面为表格、移动端为卡片列表，卡片标题字段可配置。</li>
+  <li>移动端设计器不重新设计字段，只配置：字段顺序、分组折叠、哪些字段收进「更多信息」、子表单卡片的标题与摘要字段、是否启用拍照上传。</li>
+  <li>企业微信 / 钉钉内嵌浏览器适配为 P2。</li>
+</ul>
+
+<h4>15.1.9 表单设计器</h4>
+<div class="tw"><table>
+<tr><th>区域</th><th>内容</th></tr>
+<tr><td class="nw">字段面板</td><td>按「基础 / 选择 / 高级」分组；拖入画布即成为字段</td></tr>
+<tr><td class="nw">画布</td><td>支持分组、分栏（1–4 列）、字段拖拽排序、复制、删除；空状态有引导</td></tr>
+<tr><td class="nw">属性面板</td><td>字段属性、校验、联动规则、在当前节点下的权限与移动端表现</td></tr>
+<tr><td class="nw">预览</td><td>选择「节点 × 角色」，查看真实的隐藏/只读/必填状态；可切换桌面与移动端视图</td></tr>
+<tr><td class="nw">模板</td><td>报销单、请假单、采购申请、合同会签单；模板创建后可自由修改</td></tr>
+<tr><td class="nw">导入导出</td><td>JSON 格式，便于版本对比与在环境之间迁移</td></tr>
+</table></div>
+
+<h4>15.1.10 边界</h4>
+<ul>
+  <li>不支持子表单嵌套、自定义脚本（表单内写 JS）、合并单元格、套打与分页打印（P2）。</li>
+  <li>单表单字段数上限 200（含子表单列），超过时拆分到多个节点或表单。</li>
+  <li>附件字段只存引用，文件内容不进入流程变量，因此不能用表达式读取文件内容；需要文本时由 AI 节点的输入映射负责解析。</li>
+</ul>
 
 <h3>15.2 附件 <span class="tag mvp">MVP</span></h3>
 <ul>
@@ -993,16 +1106,18 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
 <p>AgentRun 详情包含完整的输入输出，可能含敏感业务数据，因此不对普通发起人开放；审批人只能看到与自己任务相关的 AI 结论面板。</p>
 
 <h2 id="s18"><span class="num">18</span>非功能需求</h2>
-<p>以下为设计目标值，需在 M5 的压测中验证后修订。</p>
+<p>以下为设计目标值，需在 M6 的压测中验证后修订。</p>
 <div class="tw"><table>
 <tr><th>类别</th><th>指标</th><th>目标</th></tr>
 <tr><td rowspan="3" class="nw">正确性</td><td>同一任务并发提交</td><td>只有一次生效</td></tr>
 <tr><td>Worker 崩溃后恢复</td><td>不丢失、不重复流转；租约到期后 60 秒内被重新处理</td></tr>
 <tr><td>状态与事件</td><td>同一事务提交，不出现「状态变了但没有事件」</td></tr>
-<tr><td rowspan="4" class="nw">性能</td><td>引擎单步（不含外部调用）</td><td>P95 &lt; 50 ms</td></tr>
+<tr><td rowspan="6" class="nw">性能</td><td>引擎单步（不含外部调用）</td><td>P95 &lt; 50 ms</td></tr>
 <tr><td>任务完成接口</td><td>P95 &lt; 200 ms</td></tr>
 <tr><td>待办列表查询</td><td>P95 &lt; 300 ms（单用户万级待办）</td></tr>
 <tr><td>引擎吞吐</td><td>单 Worker ≥ 200 步/秒；可水平扩展</td></tr>
+<tr><td>表单渲染（200 字段内）</td><td>P95 &lt; 400 ms</td></tr>
+<tr><td>子表单提交（200 行）</td><td>P95 &lt; 1.5 s</td></tr>
 <tr><td rowspan="2" class="nw">容量</td><td>在跑实例</td><td>10 万</td></tr>
 <tr><td>并发 AI 活动</td><td>单 Worker 200（受模型供应商限流约束，可配）</td></tr>
 <tr><td rowspan="3" class="nw">AI</td><td>AI 节点自身开销（不含模型耗时）</td><td>P95 &lt; 300 ms</td></tr>
@@ -1092,18 +1207,19 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
 <tr><td>A9</td><td class="nw">实例不自动进入失败终态</td><td>自动化推不动时产生 incident，由人决定。长跑业务单据不能因一次故障作废</td><td><code>FAILED</code> 终态</td></tr>
 <tr><td>A10</td><td class="nw">RocketMQ 作为事件总线</td><td>沿用 v1 已部署的 RocketMQ 5。分工明确：引擎的推进靠 PostgreSQL 作业队列（A2），对外的领域事件经发件箱中继到 RocketMQ，Webhook 分发、通知与外部业务系统都从 RocketMQ 消费。RocketMQ 故障时事件积压在发件箱，流程推进不受影响</td><td>去掉消息队列、由 Worker 直接投递；或反过来用消息队列驱动引擎</td></tr>
 <tr><td>A11</td><td class="nw">向量检索用 pgvector</td><td>知识检索是 P1 且规模小；少一个存储系统</td><td>独立向量数据库</td></tr>
-<tr><td>A12</td><td class="nw">表单由变量声明生成</td><td>MVP 不被表单引擎拖住；渲染层将来可替换</td><td>先做完整表单设计器</td></tr>
+<tr><td>A12</td><td class="nw">表单引擎纳入 MVP</td><td>审批类产品的第一体验就是填单。子表单、联动、计算、字段权限矩阵与移动端布局都在 MVP 内；表单版本随流程版本钉住。推翻 v1「先用变量声明临时生成表单、完整表单引擎后置」的决定</td><td>由变量声明临时生成表单；表单引擎延后到 P2</td></tr>
+<tr><td>A13</td><td class="nw">持久层用 MyBatis-Plus</td><td>单表 CRUD、分页、乐观锁交给框架；内核关键语句（作业领取、CAS、租约、advisory lock、批量变量写入）仍手写 XML。框架提高常规开发速度，但不介入并发语义（约定见 33.4）</td><td>Spring JDBC 全部手写（v1 做法）；JPA / Hibernate</td></tr>
 </table></div>
 
 <h3>21.3 我们到底在自研什么</h3>
 <div class="tw"><table>
 <tr><th>自研（核心）</th><th>自研（薄封装）</th><th>直接用成熟组件</th></tr>
 <tr><td>
-  <ul><li>令牌执行内核、网关与汇聚</li><li>作业调度与异步活动</li><li>签核裁决</li><li>AI 节点结局判定与人机协同</li><li>Agent 版本、钉住</li><li>评测运行与门禁</li><li>流程设计器的业务层</li></ul>
+  <ul><li>令牌执行内核、网关与汇聚</li><li>作业调度与异步活动</li><li>签核裁决</li><li>AI 节点结局判定与人机协同</li><li>表单引擎（Schema、渲染、联动、权限矩阵）</li><li>Agent 版本、钉住</li><li>评测运行与门禁</li><li>流程设计器的业务层</li></ul>
 </td><td>
   <ul><li>模型网关（协议适配、限流、计费）</li><li>依据定位与校验</li><li>提示词组装</li><li>Copilot 生成与修复循环</li><li>文本提取编排</li></ul>
 </td><td>
-  <ul><li>Spring Boot、JDBC、Flyway</li><li>PostgreSQL（含 pgvector）</li><li>表达式引擎</li><li>JSON Schema 校验库</li><li>PDF / DOCX 文本提取库</li><li>React Flow、shadcn/ui</li><li>对象存储（S3 协议）</li><li>RocketMQ</li></ul>
+  <ul><li>Spring Boot、MyBatis-Plus、Flyway</li><li>PostgreSQL（含 pgvector）</li><li>表达式引擎</li><li>JSON Schema 校验库</li><li>PDF / DOCX 文本提取库</li><li>React Flow、shadcn/ui</li><li>对象存储（S3 协议）</li><li>RocketMQ</li></ul>
 </td></tr>
 </table></div>
 
@@ -1124,10 +1240,11 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
 <tr><th>模块</th><th>职责</th><th>依赖</th></tr>
 <tr><td><code>pw-common</code></td><td>统一响应、错误码、ID 生成、JSON 工具、时间</td><td>—</td></tr>
 <tr><td><code>pw-model</code></td><td>流程快照模型（节点、边、变量）、Agent 定义模型、JSON Schema 工具、校验器。无数据库依赖，可被前后端契约测试复用</td><td>common</td></tr>
-<tr><td><code>pw-engine</code></td><td>令牌、节点执行器、网关、签核、上下文、表达式、作业与活动的领域逻辑与仓储</td><td>model</td></tr>
+<tr><td><code>pw-form</code></td><td>表单 Schema 与版本、联动与计算求值、字段权限解析、三层校验、字段索引</td><td>model</td></tr>
+<tr><td><code>pw-engine</code></td><td>令牌、节点执行器、网关、签核、上下文、表达式、作业与活动的领域逻辑与仓储；通过接口使用 <code>pw-form</code> 渲染与校验任务表单</td><td>model、form</td></tr>
 <tr><td><code>pw-ai</code></td><td>模型网关、Agent 运行时、结局判定、依据校验、预算、评测、Copilot、知识检索</td><td>model</td></tr>
-<tr><td><code>pw-api</code></td><td>REST 接口、鉴权、Flyway 迁移；启动类</td><td>engine、ai</td></tr>
-<tr><td><code>pw-worker</code></td><td>作业领取循环、三条通道的线程池、定时任务；启动类</td><td>engine、ai</td></tr>
+<tr><td><code>pw-api</code></td><td>REST 接口、鉴权、Flyway 迁移；启动类</td><td>engine、ai、form</td></tr>
+<tr><td><code>pw-worker</code></td><td>作业领取循环、三条通道的线程池、定时任务；启动类</td><td>engine、ai、form</td></tr>
 </table></div>
 <p><code>pw-engine</code> 不依赖 <code>pw-ai</code>。引擎通过 <code>ActivityHandler</code> 接口调度活动，<code>pw-ai</code> 提供 <code>kind = AI_AGENT</code> 的实现，在 Worker 启动时注册。这样内核可以脱离 AI 独立测试，AI 运行时也可以脱离流程被测试台与评测调用。</p>
 
@@ -1143,7 +1260,7 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
 <div class="tw"><table>
 <tr><th>层</th><th>选型</th><th>说明</th></tr>
 <tr><td class="nw">语言 / 框架</td><td>Java 21、Spring Boot 3.5</td><td>沿用 v1</td></tr>
-<tr><td class="nw">数据访问</td><td>Spring JDBC（<code>JdbcClient</code>）+ 手写 SQL</td><td>内核需要精确控制锁与语句；不用 ORM</td></tr>
+<tr><td class="nw">数据访问</td><td>MyBatis-Plus 3.5 + 手写 XML</td><td>单表 CRUD、分页、乐观锁交给框架；内核关键语句手写，边界见 33.4。不用 JPA / Hibernate</td></tr>
 <tr><td class="nw">数据库</td><td>PostgreSQL 16，扩展 <code>pgvector</code>（P1）</td><td>JSONB、<code>SKIP LOCKED</code>、advisory lock、部分索引</td></tr>
 <tr><td class="nw">迁移</td><td>Flyway</td><td>只增不改；每个里程碑一组脚本</td></tr>
 <tr><td class="nw">缓存 / 会话</td><td>Redis 7</td><td>登录会话、全局限流计数、幂等键短期缓存。Redis 不可用时限流退化为进程内，核心流程不受影响</td></tr>
@@ -1153,7 +1270,7 @@ footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--line);color:v
 <tr><td class="nw">JSON Schema</td><td>networknt json-schema-validator（Draft 2020-12）</td><td>校验 Agent 输入输出、流程快照</td></tr>
 <tr><td class="nw">HTTP 客户端</td><td>JDK <code>HttpClient</code></td><td>调模型与 Webhook；连接与读取超时显式设置</td></tr>
 <tr><td class="nw">文本提取</td><td>Apache PDFBox、Apache POI</td><td>PDF 文本层、DOCX</td></tr>
-<tr><td class="nw">前端</td><td>React 18、TypeScript、Vite、Tailwind、shadcn/ui、React Flow、TanStack Query</td><td>沿用 v1</td></tr>
+<tr><td class="nw">前端</td><td>React 18、TypeScript、Vite、Tailwind、shadcn/ui、React Flow、TanStack Query、dnd-kit</td><td>沿用 v1；dnd-kit 用于表单设计器</td></tr>
 <tr><td class="nw">测试</td><td>JUnit 5、Testcontainers（PostgreSQL）、WireMock（模拟模型）、Vitest、Playwright</td><td>见 38 章</td></tr>
 <tr><td class="nw">可观测</td><td>Micrometer + Prometheus 格式、结构化 JSON 日志、OpenTelemetry trace（P1）</td><td>见 37 章</td></tr>
 </table></div>
@@ -1771,9 +1888,10 @@ X-PipeWise-Signature: sha256=HMAC(secret, timestamp + "." + body)</pre>
 <h3>33.1 表清单</h3>
 <div class="tw"><table>
 <tr><th>域</th><th>表</th><th>说明</th><th>相对 v1</th></tr>
-<tr><td rowspan="3" class="nw">定义</td><td><code>wf_definition</code></td><td>流程定义与草稿</td><td>沿用</td></tr>
+<tr><td rowspan="4" class="nw">定义</td><td><code>wf_definition</code></td><td>流程定义与草稿</td><td>沿用</td></tr>
 <tr><td><code>wf_definition_version</code></td><td>不可变快照、内容哈希</td><td>沿用；快照 <code>schemaVersion = 2</code></td></tr>
 <tr><td><code>wf_flow_agent_pin</code></td><td>流程版本的 AI 节点 → Agent 版本</td><td>新增</td></tr>
+<tr><td><code>wf_flow_form_pin</code></td><td>流程版本的人工节点 → 表单版本</td><td>新增</td></tr>
 <tr><td rowspan="10" class="nw">运行</td><td><code>wf_instance</code></td><td>实例</td><td>加 <code>incident_count</code>、<code>ai_cost</code>；去掉 <code>FAILED</code></td></tr>
 <tr><td><code>wf_token</code></td><td>令牌</td><td>沿用（<code>scope_id</code>、<code>branch_key</code> 开始使用）</td></tr>
 <tr><td><code>wf_node_instance</code></td><td>节点实例</td><td>加 <code>outcome</code>、<code>wait_kind</code>、<code>output_json</code></td></tr>
@@ -1795,6 +1913,10 @@ X-PipeWise-Signature: sha256=HMAC(secret, timestamp + "." + body)</pre>
 <tr><td><code>ai_eval_run</code> / <code>ai_eval_result</code></td><td>评测运行与逐样本结果</td><td>新增</td></tr>
 <tr><td rowspan="2" class="nw">知识 P1</td><td><code>kb_base</code> / <code>kb_document</code></td><td>知识库与文档</td><td>新增</td></tr>
 <tr><td><code>kb_chunk</code></td><td>片段与向量</td><td>新增</td></tr>
+<tr><td rowspan="4" class="nw">表单</td><td><code>wf_form</code> / <code>wf_form_version</code></td><td>表单草稿与不可变版本（字段、布局、规则、权限矩阵、移动端布局）</td><td>新增</td></tr>
+<tr><td><code>wf_form_data</code></td><td>每次提交的整表快照</td><td>新增</td></tr>
+<tr><td><code>wf_form_draft</code></td><td>按（实例、节点、用户）的草稿</td><td>新增</td></tr>
+<tr><td><code>wf_form_field_index</code></td><td>用于列表筛选的字段索引</td><td>新增</td></tr>
 <tr><td rowspan="5" class="nw">平台</td><td><code>sys_user</code> / <code>sys_role</code> / <code>sys_user_role</code></td><td>用户、角色、上级关系</td><td>新增（v1 为单一演示账号）</td></tr>
 <tr><td><code>wf_audit_log</code></td><td>审计，只追加</td><td>沿用</td></tr>
 <tr><td><code>wf_event_outbox</code></td><td>发件箱</td><td>沿用</td></tr>
@@ -1975,7 +2097,60 @@ CREATE TABLE ai_eval_result (
     status VARCHAR(16) NOT NULL, output_json JSONB, scores JSONB, passed BOOLEAN,
     cost NUMERIC(12,6), latency_ms INT, error TEXT, reused_from BIGINT,
     UNIQUE (run_id, case_id)
-);</pre>
+);
+
+-- 表单
+CREATE TABLE wf_form (
+    id           BIGSERIAL PRIMARY KEY,
+    key          VARCHAR(128) NOT NULL UNIQUE,
+    name         VARCHAR(200) NOT NULL,
+    draft_schema JSONB        NOT NULL,
+    draft_rev    INT          NOT NULL DEFAULT 0,
+    owner        VARCHAR(64)  NOT NULL,
+    created_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+CREATE TABLE wf_form_version (
+    id           BIGSERIAL PRIMARY KEY,
+    form_id      BIGINT      NOT NULL REFERENCES wf_form(id),
+    version      INT         NOT NULL,
+    schema       JSONB       NOT NULL,       -- 含 fields / layout / rules / permissions / mobile
+    content_hash CHAR(64)    NOT NULL,
+    created_by   VARCHAR(64) NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (form_id, version)
+);
+CREATE TABLE wf_form_data (
+    id               BIGSERIAL PRIMARY KEY,
+    instance_id      VARCHAR(40) NOT NULL,
+    node_instance_id BIGINT      NOT NULL,
+    form_version_id  BIGINT      NOT NULL,
+    data_version     INT         NOT NULL,
+    data             JSONB       NOT NULL,
+    submitted_by     VARCHAR(64) NOT NULL,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX ux_form_data_node_ver ON wf_form_data (node_instance_id, data_version);
+CREATE INDEX ix_form_data_instance ON wf_form_data (instance_id);
+CREATE TABLE wf_form_draft (
+    id               BIGSERIAL PRIMARY KEY,
+    instance_id      VARCHAR(40) NOT NULL,
+    node_id          VARCHAR(64) NOT NULL,
+    user_id          VARCHAR(64) NOT NULL,
+    data             JSONB       NOT NULL,
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (instance_id, node_id, user_id)
+);
+CREATE TABLE wf_form_field_index (
+    id          BIGSERIAL PRIMARY KEY,
+    instance_id VARCHAR(40) NOT NULL,
+    field_key   VARCHAR(128) NOT NULL,
+    value_text  TEXT,
+    value_num   NUMERIC(20,6),
+    value_date  TIMESTAMPTZ
+);
+CREATE INDEX ix_form_index_lookup ON wf_form_field_index (field_key, value_num);
+CREATE INDEX ix_form_index_inst   ON wf_form_field_index (instance_id);</pre>
 
 <h3>33.3 约定</h3>
 <ul>
@@ -1985,7 +2160,24 @@ CREATE TABLE ai_eval_result (
   <li>迁移脚本只增不改；v2 从空库开始，不迁移 v1 的演示数据。</li>
 </ul>
 
-<h3>33.4 索引、容量与归档</h3>
+<h3>33.4 持久层约定（MyBatis-Plus）</h3>
+<p>框架负责常规工作，内核关键语句自己写。这条边界如果不划死，后面会在并发正确性上付出代价。</p>
+<div class="tw"><table>
+<tr><th>事项</th><th>约定</th></tr>
+<tr><td class="nw">版本与依赖</td><td>MyBatis-Plus 3.5（<code>mybatis-plus-spring-boot3-starter</code>）；Mapper 接口放各模块的 <code>mapper</code> 包，启动类 <code>@MapperScan</code> 统一扫描；XML 与接口同包同名</td></tr>
+<tr><td class="nw">实体映射</td><td><code>@TableName</code>、<code>@TableId(type = IdType.AUTO)</code>；开启 <code>mapUnderscoreToCamelCase</code>；Mapper 显式列出字段，禁止 <code>SELECT *</code></td></tr>
+<tr><td class="nw">JSONB</td><td>自定义 <code>TypeHandler</code>（Jackson）映射 <code>JsonNode</code> 与领域对象；时间统一 <code>OffsetDateTime</code></td></tr>
+<tr><td class="nw">单表 CRUD</td><td><code>BaseMapper</code> + 条件构造器，用于定义、Agent、评测、平台配置这类低并发表</td></tr>
+<tr><td class="nw">分页</td><td><code>PaginationInnerInterceptor</code>（PostgreSQL 方言）；游标分页的接口仍手写</td></tr>
+<tr><td class="nw">乐观锁</td><td><code>OptimisticLockerInnerInterceptor</code> + <code>@Version</code>，用于草稿表（<code>draft_rev</code>）与任务表（<code>version</code>）</td></tr>
+<tr><td class="nw">必须手写 XML 的语句</td><td>作业领取（<code>FOR UPDATE SKIP LOCKED</code>）、活动 CAS、租约续租与回收、advisory lock、批量变量写入、实例完成统计、incident 处置、字段索引批量写。原因：这些语句的正确性取决于具体的锁与执行顺序，条件构造器生成的结果无法审阅</td></tr>
+<tr><td class="nw">禁止</td><td>内核表使用逻辑删除（<code>@TableLogic</code>）；用自动填充（<code>MetaObjectHandler</code>）写入业务时间字段——审计与时间线要求显式写入；在 <code>@Transactional</code> 内发起网络调用</td></tr>
+<tr><td class="nw">批量写入</td><td>热路径（令牌、作业、字段索引）用手写 foreach 或 JDBC 批处理；<code>saveBatch</code> 只用于非热路径</td></tr>
+<tr><td class="nw">事务</td><td>显式 <code>@Transactional</code>；查询标注 <code>readOnly = true</code>；跨聚合操作不放进一个大事务</td></tr>
+<tr><td class="nw">测试</td><td>Mapper 与仓储用 Testcontainers 连真实 PostgreSQL，不引入 H2——JSONB、<code>SKIP LOCKED</code>、部分索引在 H2 上无法验证</td></tr>
+</table></div>
+
+<h3>33.5 索引、容量与归档</h3>
 <div class="tw"><table>
 <tr><th>表</th><th>增长特征</th><th>策略</th></tr>
 <tr><td><code>wf_job</code></td><td>高写入、短生命周期</td><td><code>DONE</code> 的作业保留 7 天后批量删除；热路径只走部分索引；关注表膨胀，调低该表的 autovacuum 阈值</td></tr>
@@ -2070,6 +2262,7 @@ CREATE TABLE ai_eval_result (
     designer/     画布、节点与边组件、配置面板、变量面板、校验面板、Copilot 抽屉
     instances/    列表、详情、时间线、画布高亮
     tasks/        任务中心、审批页、AI 结论面板、AI 复核页
+    forms/        表单设计器、渲染器、规则与权限矩阵编辑器、预览
     agents/       列表、编辑器（提示词 / Schema / 模型 / 护栏）、测试台、版本
     evals/        评测集、样本编辑、运行、报告、逐样本对比
     ops/          事故、队列、AI 用量
@@ -2081,7 +2274,12 @@ CREATE TABLE ai_eval_result (
 <h3>35.2 关键组件</h3>
 <div class="tw"><table>
 <tr><th>组件</th><th>说明</th></tr>
-<tr><td class="nw"><code>SchemaForm</code></td><td>由 JSON Schema 渲染表单。用于：发起表单、任务表单、Agent 测试台输入、AI 复核时的输出编辑、评测样本编辑。一处实现，五处复用</td></tr>
+<tr><td class="nw"><code>SchemaForm</code></td><td>由 JSON Schema 渲染表单。用于：Agent 测试台输入、AI 复核时的输出编辑、评测样本编辑</td></tr>
+<tr><td class="nw"><code>FormRenderer</code></td><td>表引擎的渲染器，读裁剪后的表单 schema 与规则 AST，按节点权限渲染。用于：发起页、任务页、表单预览</td></tr>
+<tr><td class="nw"><code>FormDesigner</code></td><td>三栏设计器：字段面板、布局画布（dnd-kit）、属性与规则面板</td></tr>
+<tr><td class="nw"><code>SubformGrid</code></td><td>子表单：表格视图与移动端卡片视图，虚拟滚动、行校验定位、汇总行</td></tr>
+<tr><td class="nw"><code>RuleEditor</code></td><td>可视化条件构造器，与表达式源码互转</td></tr>
+<tr><td class="nw"><code>PermissionMatrix</code></td><td>字段 × 节点的四态权限矩阵，支持批量填充与复制</td></tr>
 <tr><td class="nw"><code>SchemaEditor</code></td><td>可视化编辑 JSON Schema 的常用子集（字段、类型、必填、枚举、嵌套对象与数组），可切换到源码模式</td></tr>
 <tr><td class="nw"><code>ExpressionInput</code></td><td>带变量补全与即时语法检查的输入框；语法检查调用后端校验接口，保证与运行期一致</td></tr>
 <tr><td class="nw"><code>CitationViewer</code></td><td>左侧结论与依据列表，右侧原文（按页的提取文本），点击依据滚动并高亮；无法定位的依据标红</td></tr>
@@ -2105,6 +2303,89 @@ CREATE TABLE ai_eval_result (
   <li>置信度不只显示数字，同时显示它相对阈值的位置与由此得出的结局。</li>
   <li>涉及金钱的数字（成本、预算）统一右对齐、固定小数位。</li>
 </ul>
+
+<h3>35.5 表单引擎实现</h3>
+<p>表单引擎横跨前后端：服务端负责版本、权限解析、校验与存储，前端负责渲染、联动反馈与设计器。两者的分界线是「服务端判定，前端提示」——前端可以即时反馈，但不具备最终裁决权。</p>
+
+<h4>表单 Schema</h4>
+<pre>{
+  "schemaVersion": 1, "key": "expense", "name": "费用报销单",
+  "fields": [
+    { "key": "amount", "type": "money", "label": "金额", "required": true, "precision": 2 },
+    { "key": "kind",   "type": "select", "label": "类型", "options": ["差旅", "办公", "招待"] },
+    { "key": "invoiceNo", "type": "text", "label": "发票号", "rules": ["r1"] },
+    { "key": "items", "type": "subform", "label": "明细", "maxRows": 200, "rowKey": "rowId",
+      "columns": [ { "key": "date", "type": "date" }, { "key": "amount", "type": "money" } ],
+      "summary": { "total": "SUM(items.amount)" } },
+    { "key": "tax", "type": "computed", "label": "税额", "expr": "round(SUM(items.amount) * 0.06, 2)" }
+  ],
+  "layout": { "columns": 2, "items": [ { "field": "amount" }, { "field": "kind" },
+                                       { "group": "明细", "span": 2, "field": "items" } ] },
+  "rules": [
+    { "id": "r1", "target": "invoiceNo", "when": "amount &gt; 10000",
+      "do": { "visible": true, "required": true } }
+  ],
+  "permissions": {
+    "default": "EDIT",
+    "nodes": { "mgr": { "*": "READONLY" },
+               "finance": { "invoiceNo": "EDIT_REQUIRED", "bankAccount": "HIDDEN" },
+               "hr": { "*": "READONLY", "bankAccount": "HIDDEN" } }
+  },
+  "mobile": { "order": ["amount", "kind", "items"], "collapse": ["invoiceNo"],
+              "subformCard": { "title": "items.date", "subtitle": "items.amount" } },
+  "variables": ["amount", "kind", "invoiceNo", "items", "tax"]
+}</pre>
+
+<h4>服务端解析（权威）</h4>
+<pre>GET /tasks/{id}/form
+  1. 加载流程版本钉住的表单版本（不可变，进程内缓存）
+  2. 解析权限矩阵：节点配置覆盖节点默认，节点默认覆盖表单默认
+  3. 裁剪 schema：HIDDEN 字段从 fields/rules/layout 中移除，不进入响应体；
+     READONLY 字段保留但标记只读；EDIT_REQUIRED 标记必填
+  4. 规则编译：把规则条件编译成前端可解释的 AST 一并下发（前后端同一编译器）
+  5. 附加服务端预置值：只读字段的当前值、计算字段的预览值
+  缓存键 = (formVersionId, nodeId, roleId)</pre>
+<p>把规则编译结果下发而不是让前端自己解析表达式，是为了避免前后端两套语义。AST 只含字段引用、比较、逻辑与内置函数，前端用一个约 200 行的解释器求值。</p>
+
+<h4>提交与校验</h4>
+<pre>POST /tasks/{id}/submit  { data, dataVersion, clientToken }
+
+服务端校验顺序（全部通过才生成变量补丁）：
+  1. 权限过滤：丢弃不可编辑字段提交的值；只读字段以服务端当前值为准
+  2. 计算字段复算：忽略提交值，按表达式重新计算
+  3. 字段级 → 表单级 → 业务级校验（15.1.6），错误按「字段 / 行 / 列」定位
+  4. 类型转换：money → BigDecimal、date → LocalDate、attachment → 引用校验
+  5. 生成 VariablePatch，与任务完成在同一事务内应用
+任何被丢弃或覆盖的字段写审计，含字段名与提交值摘要</pre>
+
+<h4>存储</h4>
+<ul>
+  <li><code>wf_form_data</code> 每次提交一行：整表 JSONB 快照 + <code>data_version</code> + 提交人；子表单行内带稳定的 <code>rowId</code>。</li>
+  <li><code>wf_form_field_index</code> 把需要在列表中筛选或排序的字段抽取成行（文本、数值、日期三类列），避免对 JSONB 做全表查询。</li>
+  <li>草稿在 <code>wf_form_draft</code>，按（实例、节点、用户）唯一；自动保存不写 <code>wf_form_data</code>，不产生审计噪音。</li>
+  <li>表单版本保存 <code>content_hash</code>，与流程版本钉住时校验一致。</li>
+</ul>
+
+<h4>前端渲染</h4>
+<ul>
+  <li>字段注册表：<code>type → 组件</code>，新增字段类型只需注册一个组件与一个校验器。</li>
+  <li><code>FormRenderer</code> 读取裁剪后的 schema 与 AST 规则，维护表单状态；联动变化只重算受影响字段（按依赖图，而不是整表重渲染）。</li>
+  <li>子表单使用虚拟滚动；200 行时首屏渲染与滚动保持流畅；卡片视图与表格视图共用同一份行数据。</li>
+  <li>计算字段显示预览值并标注「提交后以服务端计算结果为准」，避免用户以为可以改。</li>
+  <li>字段错误在失焦时与提交时显示，不在每次按键时弹错。</li>
+</ul>
+
+<h4>设计器</h4>
+<ul>
+  <li>dnd-kit 负责拖拽排序与从字段面板拖入；画布是受控的布局树，不是自由定位。</li>
+  <li>规则编辑器：可视化条件构造（字段、运算符、值）生成表达式，高级用户可直接写表达式；两种方式互转。</li>
+  <li>权限矩阵编辑器：行是字段、列是节点，单元格是四态下拉；支持按行批量填充与从其他节点复制。</li>
+  <li>预览模式复用 <code>FormRenderer</code>，选择节点与角色后请求真实裁剪结果，所见即运行期。</li>
+  <li>保存草稿时调用后端校验接口，返回字段级错误并定位。</li>
+</ul>
+
+<h4>测试要点</h4>
+<p>表单的行数与权限最容易出问题，因此测试集中在：越权字段、隐藏字段不下发、计算字段覆盖、联动优先级、子表单行数上限与行内定位、草稿冲突、表单版本钉住（见 38.2 的 T15–T18）。</p>
 
 <h2 id="s36"><span class="num">36</span>安全设计</h2>
 <div class="tw"><table>
@@ -2171,6 +2452,10 @@ CREATE TABLE ai_eval_result (
 <tr><td>T12</td><td>预算恰好不足</td><td>不发起调用；预扣全部回滚</td></tr>
 <tr><td>T14</td><td>RocketMQ 停机期间持续创建并推进实例，随后恢复</td><td>流程推进不受影响；恢复后事件全部到达且同一实例内有序；无重复副作用</td></tr>
 <tr><td>T13</td><td>随机流程 + 随机故障的性质测试</td><td>每一步之后不变量 I1–I7 成立；最终所有实例要么结束、要么在等人、要么有 incident</td></tr>
+<tr><td>T15</td><td>在隐藏字段的节点提交该字段；在只读节点修改该字段</td><td>隐藏字段不在响应体中；提交值被丢弃并写审计；只读字段以服务端值为准</td></tr>
+<tr><td>T16</td><td>构造伪造的计算字段值提交</td><td>服务端复算并覆盖，落库为正确值</td></tr>
+<tr><td>T17</td><td>子表单提交 201 行；某行某列校验失败</td><td>超限被拒并提示；错误定位到行与列；汇总值与行数据一致</td></tr>
+<tr><td>T18</td><td>流程发布后修改表单并发布新版本</td><td>在跑的实例仍按钉住的旧版本渲染与校验；新实例使用新版本</td></tr>
 </table></div>
 
 <h3>38.3 性能场景</h3>
@@ -2211,9 +2496,10 @@ CREATE TABLE ai_eval_result (
 <tr><td class="nw"><code>EngineProcessor</code></td><td>重写</td><td>拆成步进框架 + 每种节点一个 <code>NodeExecutor</code>；v1 的 <code>switch</code> 分支逻辑分别迁入对应执行器</td></tr>
 <tr><td class="nw"><code>TokenAdvancer</code></td><td>重写</td><td>替换为带结局与条件的出边选择</td></tr>
 <tr><td class="nw"><code>EngineWorker</code>、<code>JobService</code></td><td>重写</td><td>三通道、续租、退避、死信转事故、作业完成并入步进事务</td></tr>
-<tr><td class="nw"><code>EngineRepository</code>（约 900 行）</td><td>拆分后搬入</td><td>按聚合拆成实例、令牌、作业、任务、变量等仓储</td></tr>
+<tr><td class="nw"><code>EngineRepository</code>（约 900 行）</td><td>拆分后搬入</td><td>按聚合拆成 Mapper 接口与 XML：单表操作用 MyBatis-Plus BaseMapper，复杂语句搬入手写 XML（33.4）</td></tr>
 <tr><td class="nw">应用内登录与 Redis 会话</td><td>搬入并扩展</td><td>从单一演示账号扩展为用户与角色表</td></tr>
 <tr><td class="nw">前端工程、shadcn 组件、API 客户端</td><td>搬入</td><td>按 <code>features/</code> 重新组织目录</td></tr>
+<tr><td class="nw">表单引擎</td><td>不搬（v1 无此能力）</td><td>按 15、35.5 章新建。M5 之前人工节点用「由变量声明临时生成」的简化表单过渡</td></tr>
 <tr><td class="nw">设计器页面（约 800 行单文件）</td><td>重写</td><td>拆成画布、节点、面板等模块；复用其中的 React Flow 配置</td></tr>
 <tr><td class="nw">实例、任务、健康检查页面</td><td>搬入并改造</td><td>补时间线下钻与三种状态呈现</td></tr>
 <tr><td class="nw">部署脚本</td><td>搬入</td><td>四个中间件（PostgreSQL、Redis、MinIO、RocketMQ）的部署保持不变；凭据生成与展示逻辑保留，文档不含凭据</td></tr>
@@ -2246,20 +2532,24 @@ CREATE TABLE ai_eval_result (
 <tr><td class="nw"><b>M2 AI 节点</b></td><td class="nw">3 周</td><td>异步活动模型；模型网关（两种协议、主备、限流、计费）；Agent 运行时（组装、解析修复、依据校验、护栏、置信度）；<code>ai_agent</code> 执行器与结局判定；AI 复核任务；预算；调用记录与时间线下钻；附件与文本提取；T3–T6、T12</td><td><b>S1、S2 端到端跑通</b>（Agent 以预置版本形式存在）；模型故障演练通过（S6）</td></tr>
 <tr><td class="nw"><b>M3 Agent 与评测</b></td><td class="nw">3 周</td><td>Agent 编辑器与版本；测试台；评测集、评测器、评测运行、报告与对比；发布门禁与豁免；流程发布时钉住；内置模板与各自的评测集</td><td>S5 跑通：改提示词 → 评测 → 对比 → 发布 → 新流程版本引用新 Agent 版本，旧实例不受影响</td></tr>
 <tr><td class="nw"><b>M4 Copilot 与设计器完善</b></td><td class="nw">2 周</td><td>自然语言生成流程草稿与修复循环；Copilot 自身的评测集；设计器的结局连线、映射表单、校验定位、版本对比</td><td>S4 跑通；Copilot 评测集首次通过率达到目标</td></tr>
-<tr><td class="nw"><b>M5 加固</b></td><td class="nw">2 周</td><td>用户与角色、权限矩阵落地；运维台；指标与告警；性能测试与调优；备份恢复演练；部署脚本与运维手册；安全自查</td><td>38.3 的场景达到 18 章目标或给出差距说明；<b>MVP 发布</b></td></tr>
+<tr><td class="nw"><b>M5 表单引擎</b></td><td class="nw">3 周</td><td>表单 Schema 与版本、字段注册表与渲染器、设计器、联动与计算、子表单、字段权限矩阵、三层校验、移动端布局、模板、流程发布时钉住表单版本</td><td>S7 跑通：同一张单五个节点五种权限；越权字段被丢弃并审计；子表单 200 行上限；在跑实例按旧表单版本渲染</td></tr>
+<tr><td class="nw"><b>M6 加固</b></td><td class="nw">2 周</td><td>用户与角色、权限矩阵落地；运维台；指标与告警；性能测试与调优；备份恢复演练；部署脚本与运维手册；安全自查</td><td>38.3 的场景达到 18 章目标或给出差距说明；<b>MVP 发布</b></td></tr>
 </table></div>
-<p><b>MVP 合计约 14 周。</b>之后的 P1：</p>
+<p><b>MVP 合计约 17 周。</b>表单引擎与 AI 两条线可以并行：若有专门的前端人力，M5 可与 M2–M4 同时进行，MVP 可缩短到 14 周左右。之后的 P1：</p>
 <div class="tw"><table>
 <tr><th>里程碑</th><th>周期</th><th>交付</th></tr>
-<tr><td class="nw">M6 开放与时效</td><td class="nw">3 周</td><td>开放 API 与 API Key、幂等键；Webhook 订阅、签名、重试、死信重放；任务超时与提醒、等待节点；服务节点；飞书/邮件通知</td></tr>
-<tr><td class="nw">M7 知识检索</td><td class="nw">3 周</td><td>内置知识库（上传、切分、向量化、检索、测试页）；Agent 知识绑定与依据还原；外部检索适配器；S3 场景</td></tr>
-<tr><td class="nw">M8 质量闭环</td><td class="nw">2 周</td><td>复核样本回流评测集；线上质量信号看板；<code>llm_judge</code> 与人工标注；一致性置信度策略；试跑</td></tr>
+<tr><td class="nw">M7 开放与时效</td><td class="nw">3 周</td><td>开放 API 与 API Key、幂等键；Webhook 订阅、签名、重试、死信重放；任务超时与提醒、等待节点；服务节点；飞书/邮件通知</td></tr>
+<tr><td class="nw">M8 知识检索</td><td class="nw">3 周</td><td>内置知识库（上传、切分、向量化、检索、测试页）；Agent 知识绑定与依据还原；外部检索适配器；S3 场景</td></tr>
+<tr><td class="nw">M9 质量闭环</td><td class="nw">2 周</td><td>复核样本回流评测集；线上质量信号看板；<code>llm_judge</code> 与人工标注；一致性置信度策略；试跑</td></tr>
 </table></div>
 
 <h3>关键依赖与先后顺序</h3>
-<pre>M0 ─▶ M1（变量、结局、网关、事故）─▶ M2（活动、AI 运行时、复核）─▶ M3（Agent 版本、评测、钉住）─▶ M5
-                                          └────────────────────▶ M4（Copilot，依赖模型网关与校验器）─┘
-M2 结束即有可对外演示的差异化能力；M3 之前 Agent 以种子数据形式存在，不阻塞 AI 节点开发。</pre>
+<pre>主线   M0 ─▶ M1（变量、结局、网关、事故）─▶ M2（活动、AI 运行时、复核）─▶ M3（Agent 版本、评测、钉住）─▶ M6（加固）
+                                             └─────────────▶ M4（Copilot，依赖模型网关与校验器）─────────────┘
+并行线 M5（表单引擎）：依赖 M1 的变量与人工节点，可与 M2–M4 同时进行
+
+M2 结束即有可对外演示的差异化能力；M3 之前 Agent 以种子数据形式存在，不阻塞 AI 节点开发。
+M5 之前人工节点用由变量声明临时生成的简化表单，S1、S2 在 M2 即可跑通。</pre>
 
 <h2 id="s42"><span class="num">42</span>风险与待决策问题</h2>
 
@@ -2275,6 +2565,9 @@ M2 结束即有可对外演示的差异化能力；M3 之前 Agent 以种子数�
 <tr><td>范围蔓延回 v1 的「什么都做」</td><td>中</td><td>以 05 章的优先级表为准；新增需求先标优先级，MVP 期间不接 P2</td></tr>
 <tr><td>作业表膨胀导致领取变慢</td><td>中</td><td>部分索引、定期清理、针对性的 autovacuum 配置；压测中专门观察</td></tr>
 <tr><td>设计器复杂度高于预期</td><td>中</td><td>映射表单由 Schema 自动生成；试跑放到 P1</td></tr>
+<tr><td>MyBatis-Plus 便利性与内核精确 SQL 的边界被侵蚀</td><td>中</td><td>33.4 列出必须手写的语句清单；代码评审按清单检查；内核字句用手写 XML 并有并发用例保护</td></tr>
+<tr><td>表单联动的规则复杂度超出预期</td><td>中</td><td>规则只有六种、优先级固定；前后端共用同一份编译结果；发布时静态检查循环与悬空引用</td></tr>
+<tr><td>表单权限矩阵维护成本高（字段 × 节点）</td><td>中</td><td>默认继承 + 批量填充 + 从其他节点复制；超过 200 字段时提示拆分</td></tr>
 <tr><td>中文文档的文本提取质量（扫描件、复杂版式）</td><td>中</td><td>MVP 明确只支持有文本层的文档；支持原生文档输入的模型作为补充</td></tr>
 </table></div>
 
@@ -2289,7 +2582,8 @@ M2 结束即有可对外演示的差异化能力；M3 之前 Agent 以种子数�
 <tr><td>Q6</td><td>表达式引擎用 AviatorScript 还是 CEL？</td><td>M1 第一周做对比验证（沙箱严格程度、类型检查、错误信息质量）后定；业务代码只依赖 <code>ExpressionEngine</code> 接口</td><td>表达式语法细节</td></tr>
 <tr><td>Q7</td><td>是否允许 AI 节点在无人确认的情况下驱动流程走向结束？</td><td>允许走向需显式开启，且该 Agent 必须通过门禁并配置抽样复核；直接决定「审批通过」的不允许</td><td>校验规则</td></tr>
 <tr><td>Q8</td><td>调用记录中的业务数据保留多久？</td><td>默认 180 天，可按流程配置</td><td>存储与合规</td></tr>
-<tr><td>Q9</td><td>仓库与本文档是否公开？</td><td>先私有；确认不含敏感信息后再决定是否公开并启用 Pages</td><td>文档发布方式</td></tr>
+<tr><td>Q9</td><td>仓库与本文档是否公开？</td><td>已公开并启用 GitHub Pages</td><td>文档发布方式</td></tr>
+<tr><td>Q10</td><td>字段权限是否还需要按角色细分（同一节点不同角色看到不同字段）？</td><td>MVP 按节点；出现真实需求时在矩阵里增加「角色」维度，数据结构预留</td><td>表单 Schema 与矩阵编辑器</td></tr>
 </table></div>
 
 <h2 id="s43"><span class="num">43</span>附录</h2>
@@ -2365,6 +2659,7 @@ M2 结束即有可对外演示的差异化能力；M3 之前 Agent 以种子数�
 <h3>43.4 变更记录</h3>
 <div class="tw"><table>
 <tr><th>版本</th><th>日期</th><th>说明</th></tr>
+<tr><td>v2.1 草案</td><td>2026-11-28</td><td>持久层改用 MyBatis-Plus（决策 A13、33.4 边界约定）；表单引擎纳入 MVP（决策 A12、15 章重写、35.5 新增、M5 里程碑、S7 场景、T15–T18 用例），MVP 由 14 周调整为 17 周</td></tr>
 <tr><td>v2.0.1 草案</td><td>2026-11-28</td><td>保留 RocketMQ 作为事件总线（决策 A10、32 章、部署与迁移相应调整）</td></tr>
 <tr><td>v2.0 草案</td><td>2026-11-28</td><td>首版。合并并取代 v1 的 PRD v1.1、技术方案、AI 能力建设 PRD v0.9；路线由「BPM 做全再加 AI」调整为「AI 节点优先」</td></tr>
 </table></div>

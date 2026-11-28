@@ -1,0 +1,39 @@
+server:
+  port: 18081
+
+spring:
+  application:
+    name: pipewise
+  datasource:
+    url: ${PW_DB_URL:jdbc:postgresql://127.0.0.1:5432/pipewise}
+    username: ${PW_DB_USER:pipewise}
+    password: ${PW_DB_PASSWORD:pipewise}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jackson:
+    default-property-inclusion: non_null
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  type-handlers-package: com.pipewise.common.mybatis
+  global-config:
+    banner: false
+
+pipewise:
+  ai:
+    provider: ${PW_AI_PROVIDER:mock}          # mock | openai-compatible
+    base-url: ${PW_AI_BASE_URL:}
+    api-key: ${PW_AI_API_KEY:}
+    model: ${PW_AI_MODEL:mock-large}
+  worker:
+    enabled: ${PW_WORKER_ENABLED:true}
+    poll-interval-ms: 200
+
+logging:
+  level:
+    com.pipewise: INFO
+    com.pipewise.engine: DEBUG
